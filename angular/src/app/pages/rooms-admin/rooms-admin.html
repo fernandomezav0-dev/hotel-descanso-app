@@ -1,206 +1,224 @@
-<div class="min-h-[80vh] bg-[#f5f5f7] py-10">
-<section class="container-hotel">
-  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <h1 class="section-heading text-2xl sm:text-3xl">
-        <svg lucideDoorOpen class="h-6 w-6 text-[#0071e3]" [strokeWidth]="1.8"></svg>
-        <span>Gestión de habitaciones</span>
-      </h1>
-      <span class="badge tabular bg-white text-[#6e6e73] shadow-2xs">{{ store.rooms().length }} total</span>
-    </div>
-    <div class="relative w-full sm:w-64">
-      <svg lucideSearch class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868b]"></svg>
-      <input
-        class="field pl-10"
-        placeholder="Filtrar por número o tipo..."
-        [value]="query()"
-        (input)="query.set($any($event.target).value)"
-      />
-    </div>
-  </div>
-
-  @if (notice().text) {
-    <div
-      class="toast-banner"
-      [class.toast-error]="notice().type === 'error'"
-      [class.toast-success]="notice().type !== 'error'"
-      role="status"
-    >
-      <span class="flex items-center gap-2">
-        @if (notice().type === 'error') {
-          <svg lucideAlertTriangle class="h-4 w-4 shrink-0"></svg>
-        } @else {
-          <svg lucideCheckCircle2 class="h-4 w-4 shrink-0"></svg>
+<div class="surface-canvas min-h-[80vh] py-10">
+  <section class="container-hotel">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <h1 class="section-heading text-2xl sm:text-3xl">
+          <svg lucideDoorOpen class="h-6 w-6 text-[var(--accent-blue)]" [strokeWidth]="1.8"></svg>
+          <span>Gestión de habitaciones</span>
+        </h1>
+        @if (!loading()) {
+          <span class="badge badge-neutral tabular">{{ rooms().length }} total</span>
         }
-        {{ notice().text }}
-      </span>
-      <button type="button" (click)="clearNotice()" aria-label="Cerrar aviso" class="rounded-full p-1 hover:bg-black/5">
-        <svg lucideX class="h-4 w-4"></svg>
-      </button>
+      </div>
+      <div class="relative w-full sm:w-64">
+        <svg lucideSearch class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"></svg>
+        <input
+          class="field pl-10"
+          placeholder="Filtrar por número o tipo..."
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+        />
+      </div>
     </div>
-  }
 
-  <div class="grid items-start gap-6 lg:grid-cols-3">
-    <form [formGroup]="form" (ngSubmit)="save()" class="card space-y-4 p-6 lg:col-span-1">
-      <h2 class="text-lg font-semibold text-[#1d1d1f]">
-        {{ editingId() ? 'Editar habitación' : 'Registrar habitación' }}
-      </h2>
-      <div>
-        <label class="label" for="room-number">Número *</label>
-        <input
-          #roomNumber
-          id="room-number"
-          class="field tabular"
-          maxlength="8"
-          placeholder="Ej: 401"
-          formControlName="number"
-        />
+    @if (notice().text) {
+      <div
+        class="toast-banner"
+        [class.toast-error]="notice().type === 'error'"
+        [class.toast-success]="notice().type !== 'error'"
+        role="status"
+      >
+        <span class="flex items-center gap-2">
+          @if (notice().type === 'error') {
+            <svg lucideAlertTriangle class="h-4 w-4 shrink-0"></svg>
+          } @else {
+            <svg lucideCheckCircle2 class="h-4 w-4 shrink-0"></svg>
+          }
+          {{ notice().text }}
+        </span>
+        <button
+          type="button"
+          (click)="clearNotice()"
+          aria-label="Cerrar aviso"
+          class="rounded-full p-1 hover:bg-[var(--surface-hover)]"
+        >
+          <svg lucideX class="h-4 w-4"></svg>
+        </button>
       </div>
-      <div>
-        <label class="label" for="room-type">Tipo *</label>
-        <select id="room-type" class="field" formControlName="type">
-          <option>Simple</option>
-          <option>Doble</option>
-          <option>Suite</option>
-          <option>Pet-friendly</option>
-        </select>
-      </div>
-      <div>
-        <label class="label" for="room-price">Precio por noche (S/) *</label>
-        <input
-          id="room-price"
-          class="field tabular"
-          type="number"
-          min="1"
-          step="0.01"
-          placeholder="Ej: 150.00"
-          formControlName="price"
-        />
-      </div>
-      <div>
-        <label class="label" for="room-status">Estado</label>
-        <select id="room-status" class="field" formControlName="status">
-          <option>Disponible</option>
-          <option>Ocupada</option>
-          <option>Mantenimiento</option>
-        </select>
-      </div>
-      <div>
-        <label class="label" for="room-description">Descripción</label>
-        <textarea id="room-description" class="field" rows="2" formControlName="description"></textarea>
-      </div>
-      <fieldset>
-        <legend class="label">Servicios incluidos</legend>
-        <div class="grid grid-cols-2 gap-2 text-sm text-[#1d1d1f]">
-          @for (amenity of amenities; track amenity) {
-            <label class="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                class="accent-[#0071e3]"
-                [checked]="isAmenitySelected(amenity)"
-                (change)="toggleAmenity(amenity, $any($event.target).checked)"
-              />
-              <span>{{ amenity }}</span>
-            </label>
+    }
+
+    <div class="grid items-start gap-6 lg:grid-cols-3">
+      <form [formGroup]="form" (ngSubmit)="save()" class="card space-y-4 p-6 lg:col-span-1">
+        <h2 class="text-lg font-semibold text-[var(--ink-primary)]">
+          {{ editingId() ? 'Editar habitación' : 'Registrar habitación' }}
+        </h2>
+        <div>
+          <label class="label" for="room-number">Número *</label>
+          <input
+            #roomNumber
+            id="room-number"
+            class="field tabular"
+            maxlength="8"
+            placeholder="Ej: 401"
+            formControlName="number"
+          />
+        </div>
+        <div>
+          <label class="label" for="room-type">Tipo *</label>
+          <select id="room-type" class="field" formControlName="type">
+            <option>Simple</option>
+            <option>Doble</option>
+            <option>Suite</option>
+            <option>Pet-friendly</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="label" for="room-price">Precio / noche (S/) *</label>
+            <input
+              id="room-price"
+              class="field tabular"
+              type="number"
+              min="1"
+              step="0.01"
+              placeholder="Ej: 150.00"
+              formControlName="price"
+            />
+          </div>
+          <div>
+            <label class="label" for="room-capacity">Capacidad *</label>
+            <input
+              id="room-capacity"
+              class="field tabular"
+              type="number"
+              min="1"
+              max="20"
+              formControlName="capacity"
+            />
+          </div>
+        </div>
+        <div>
+          <label class="label" for="room-status">Estado</label>
+          <select id="room-status" class="field" formControlName="status">
+            <option>Disponible</option>
+            <option>Ocupada</option>
+            <option>Mantenimiento</option>
+          </select>
+        </div>
+        <div>
+          <label class="label" for="room-description">Descripción</label>
+          <textarea id="room-description" class="field" rows="2" formControlName="description"></textarea>
+        </div>
+        <fieldset>
+          <legend class="label">Servicios incluidos</legend>
+          <div class="grid grid-cols-2 gap-2 text-sm text-[var(--ink-primary)]">
+            @for (amenity of amenities; track amenity) {
+              <label class="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  class="accent-[var(--accent-blue)]"
+                  [checked]="isAmenitySelected(amenity)"
+                  (change)="toggleAmenity(amenity, $any($event.target).checked)"
+                />
+                <span>{{ amenity }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+        <div class="flex gap-2 pt-1">
+          <button class="btn btn-primary flex-1" [disabled]="saving()">
+            {{ saving() ? 'Guardando...' : editingId() ? 'Guardar cambios' : 'Registrar' }}
+          </button>
+          @if (editingId()) {
+            <button type="button" class="btn btn-secondary" (click)="reset()">Cancelar</button>
           }
         </div>
-      </fieldset>
-      <div class="flex gap-2 pt-1">
-        <button class="btn btn-primary flex-1" [disabled]="saving()">
-          {{ saving() ? 'Guardando...' : editingId() ? 'Guardar cambios' : 'Registrar' }}
-        </button>
-        @if (editingId()) {
-          <button type="button" class="btn btn-secondary" (click)="reset()">Cancelar</button>
+      </form>
+
+      <div class="space-y-3 lg:col-span-2">
+        @if (loading()) {
+          <app-card-grid-skeleton />
+        } @else if (filteredRooms().length === 0) {
+          <p class="card p-8 text-center text-sm text-[var(--ink-secondary)]">
+            No hay habitaciones registradas.
+          </p>
+        } @else {
+          @for (room of filteredRooms(); track room.id) {
+            <article class="card-interactive flex flex-wrap items-center justify-between gap-4 p-5">
+              <div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <h2 class="text-lg font-semibold text-[var(--ink-primary)]">
+                    Habitación {{ room.number }} — {{ room.type }}
+                  </h2>
+                  <span [class]="roomBadgeClass(room.status)">{{ room.status }}</span>
+                </div>
+                <p class="tabular mt-1 text-sm text-[var(--ink-secondary)]">
+                  <strong class="text-[var(--ink-primary)]">{{ money(room.price) }}</strong> / noche ·
+                  Capacidad {{ room.capacity || 2 }} pers. ·
+                  {{ room.description || 'Sin descripción' }}
+                </p>
+                <div class="mt-2.5 flex flex-wrap gap-1.5">
+                  @if (room.amenities.length > 0) {
+                    @for (a of room.amenities; track a) {
+                      <span class="rounded-full bg-[var(--surface-canvas)] px-2.5 py-0.5 text-xs font-medium text-[var(--ink-primary)]">
+                        {{ a }}
+                      </span>
+                    }
+                  } @else {
+                    <span class="text-xs text-[var(--ink-muted)]">Sin servicios registrados</span>
+                  }
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" class="btn btn-secondary" (click)="edit(room)">
+                  <svg lucidePencil class="h-4 w-4"></svg>
+                  <span>Editar</span>
+                </button>
+                <button type="button" class="btn btn-danger" (click)="deleteTarget.set(room)">
+                  <svg lucideTrash2 class="h-4 w-4"></svg>
+                  <span>Eliminar</span>
+                </button>
+              </div>
+            </article>
+          }
         }
       </div>
-    </form>
-
-    <div class="space-y-3 lg:col-span-2">
-      @if (filteredRooms().length === 0) {
-        <p class="card p-8 text-center text-sm text-[#6e6e73]">No hay habitaciones registradas.</p>
-      }
-      @for (room of filteredRooms(); track room.id) {
-        <article class="card-interactive flex flex-wrap items-center justify-between gap-4 p-5">
-          <div>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <h2 class="text-lg font-semibold text-[#1d1d1f]">
-                Habitación {{ room.number }} — {{ room.type }}
-              </h2>
-              <span
-                class="badge"
-                [class.bg-emerald-50]="room.status === 'Disponible'"
-                [class.text-emerald-700]="room.status === 'Disponible'"
-                [class.bg-amber-50]="room.status !== 'Disponible'"
-                [class.text-amber-700]="room.status !== 'Disponible'"
-              >
-                {{ room.status }}
-              </span>
-            </div>
-            <p class="tabular mt-1 text-sm text-[#6e6e73]">
-              <strong class="text-[#1d1d1f]">{{ money(room.price) }}</strong> / noche ·
-              {{ room.description || 'Sin descripción' }}
-            </p>
-            <div class="mt-2.5 flex flex-wrap gap-1.5">
-              @if (room.amenities.length > 0) {
-                @for (a of room.amenities; track a) {
-                  <span class="rounded-full bg-[#f5f5f7] px-2.5 py-0.5 text-xs font-medium text-[#1d1d1f]">
-                    {{ a }}
-                  </span>
-                }
-              } @else {
-                <span class="text-xs text-[#86868b]">Sin servicios registrados</span>
-              }
-            </div>
-          </div>
-          <div class="flex gap-2">
-            <button type="button" class="btn btn-secondary" (click)="edit(room)">
-              <svg lucidePencil class="h-4 w-4"></svg>
-              <span>Editar</span>
-            </button>
-            <button type="button" class="btn btn-danger" (click)="deleteTarget.set(room)">
-              <svg lucideTrash2 class="h-4 w-4"></svg>
-              <span>Eliminar</span>
-            </button>
-          </div>
-        </article>
-      }
     </div>
-  </div>
 
-  @if (deleteTarget(); as target) {
-    <div class="modal-backdrop" (click)="deleteTarget.set(null)" role="presentation">
-      <section
-        class="modal-panel"
-        (click)="$event.stopPropagation()"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="del-room-title"
-      >
-        <header class="flex items-center justify-between border-b border-black/8 px-6 py-4">
-          <h2 id="del-room-title" class="flex items-center gap-2 text-lg font-semibold text-[#d70015]">
-            <svg lucideAlertTriangle class="h-5 w-5"></svg>
-            <span>Eliminar habitación</span>
-          </h2>
-          <button
-            type="button"
-            (click)="deleteTarget.set(null)"
-            class="rounded-full bg-[#f5f5f7] p-1.5 text-[#6e6e73] hover:bg-[#e8e8ed]"
-            aria-label="Cerrar"
-          >
-            <svg lucideX class="h-4 w-4"></svg>
-          </button>
-        </header>
-        <div class="p-6 text-sm text-[#1d1d1f]">
-          ¿Seguro que deseas eliminar la habitación <strong>#{{ target.number }}</strong> ({{ target.type }})?
-        </div>
-        <footer class="flex justify-end gap-2 border-t border-black/8 bg-[#f5f5f7]/70 px-6 py-4">
-          <button type="button" class="btn btn-secondary" (click)="deleteTarget.set(null)">Cancelar</button>
-          <button type="button" class="btn btn-danger" [disabled]="saving()" (click)="confirmDelete()">
-            {{ saving() ? 'Eliminando...' : 'Eliminar' }}
-          </button>
-        </footer>
-      </section>
-    </div>
-  }
-</section>
+    @if (deleteTarget(); as target) {
+      <div class="modal-backdrop" (click)="deleteTarget.set(null)" role="presentation">
+        <section
+          class="modal-panel"
+          (click)="$event.stopPropagation()"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="del-room-title"
+        >
+          <header class="flex items-center justify-between border-b border-[var(--border-subtle)] px-6 py-4">
+            <h2 id="del-room-title" class="flex items-center gap-2 text-lg font-semibold text-[var(--danger)]">
+              <svg lucideAlertTriangle class="h-5 w-5"></svg>
+              <span>Eliminar habitación</span>
+            </h2>
+            <button
+              type="button"
+              (click)="deleteTarget.set(null)"
+              class="btn-icon btn-icon-neutral p-1.5"
+              aria-label="Cerrar"
+            >
+              <svg lucideX class="h-4 w-4"></svg>
+            </button>
+          </header>
+          <div class="p-6 text-sm text-[var(--ink-primary)]">
+            ¿Seguro que deseas eliminar la habitación <strong>#{{ target.number }}</strong> ({{ target.type }})?
+          </div>
+          <footer class="modal-footer flex justify-end gap-2 px-6 py-4">
+            <button type="button" class="btn btn-secondary" (click)="deleteTarget.set(null)">Cancelar</button>
+            <button type="button" class="btn btn-danger" [disabled]="saving()" (click)="confirmDelete()">
+              {{ saving() ? 'Eliminando...' : 'Eliminar' }}
+            </button>
+          </footer>
+        </section>
+      </div>
+    }
+  </section>
 </div>

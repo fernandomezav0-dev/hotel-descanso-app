@@ -1,247 +1,257 @@
-<div class="min-h-[80vh] bg-[#f5f5f7] py-10">
-<section class="container-hotel">
-  @if (notice().text) {
-    <div
-      class="toast-banner"
-      [class.toast-error]="notice().type === 'error'"
-      [class.toast-success]="notice().type !== 'error'"
-      role="status"
-    >
-      <span class="flex items-center gap-2">
-        @if (notice().type === 'error') {
-          <svg lucideAlertTriangle class="h-4 w-4 shrink-0"></svg>
-        } @else {
-          <svg lucideCheckCircle2 class="h-4 w-4 shrink-0"></svg>
+<div class="surface-canvas min-h-[80vh] py-10">
+  <section class="container-hotel">
+    @if (notice().text) {
+      <div
+        class="toast-banner"
+        [class.toast-error]="notice().type === 'error'"
+        [class.toast-success]="notice().type !== 'error'"
+        role="status"
+      >
+        <span class="flex items-center gap-2">
+          @if (notice().type === 'error') {
+            <svg lucideAlertTriangle class="h-4 w-4 shrink-0"></svg>
+          } @else {
+            <svg lucideCheckCircle2 class="h-4 w-4 shrink-0"></svg>
+          }
+          {{ notice().text }}
+        </span>
+        <button
+          type="button"
+          (click)="clearNotice()"
+          aria-label="Cerrar alerta"
+          class="rounded-full p-1 hover:bg-[var(--surface-hover)]"
+        >
+          <svg lucideX class="h-4 w-4"></svg>
+        </button>
+      </div>
+    }
+
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <h1 class="section-heading text-2xl sm:text-3xl">
+          <svg lucideUsers class="h-6 w-6 text-[var(--accent-blue)]" [strokeWidth]="1.8"></svg>
+          <span>Huéspedes registrados</span>
+        </h1>
+        @if (!loading()) {
+          <span class="badge badge-neutral tabular">{{ filtered().length }} registros</span>
         }
-        {{ notice().text }}
-      </span>
-      <button type="button" (click)="clearNotice()" aria-label="Cerrar alerta" class="rounded-full p-1 hover:bg-black/5">
-        <svg lucideX class="h-4 w-4"></svg>
+      </div>
+      <button type="button" class="btn btn-primary" (click)="openNew()">
+        <svg lucidePlus class="h-4 w-4"></svg>
+        <span>Nuevo Huésped</span>
       </button>
     </div>
-  }
 
-  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <h1 class="section-heading text-2xl sm:text-3xl">
-        <svg lucideUsers class="h-6 w-6 text-[#0071e3]" [strokeWidth]="1.8"></svg>
-        <span>Huéspedes registrados</span>
-      </h1>
-      <span class="badge tabular bg-white text-[#6e6e73] shadow-2xs">{{ filtered().length }} registros</span>
+    <div class="mb-6 grid gap-2.5 md:grid-cols-12">
+      <div class="relative md:col-span-6">
+        <svg lucideSearch class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"></svg>
+        <input
+          class="field pl-10"
+          placeholder="Buscar por nombre, DNI o correo..."
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+        />
+      </div>
+      <select class="field md:col-span-4" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
+        <option value="">Todos los estados</option>
+        <option>Activo</option>
+        <option>Hospedado</option>
+      </select>
+      <button type="button" class="btn btn-secondary md:col-span-2" (click)="clearFilters()">
+        <svg lucideRotateCcw class="h-4 w-4"></svg>
+        <span>Limpiar</span>
+      </button>
     </div>
-    <button type="button" class="btn btn-primary" (click)="openNew()">
-      <svg lucidePlus class="h-4 w-4"></svg>
-      <span>Nuevo Huésped</span>
-    </button>
-  </div>
 
-  <div class="mb-6 grid gap-2.5 md:grid-cols-12">
-    <div class="relative md:col-span-6">
-      <svg lucideSearch class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868b]"></svg>
-      <input
-        class="field pl-10"
-        placeholder="Buscar por nombre, DNI o correo..."
-        [value]="query()"
-        (input)="query.set($any($event.target).value)"
-      />
-    </div>
-    <select class="field md:col-span-4" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
-      <option value="">Todos los estados</option>
-      <option>Activo</option>
-      <option>Hospedado</option>
-    </select>
-    <button type="button" class="btn btn-secondary md:col-span-2" (click)="clearFilters()">
-      <svg lucideRotateCcw class="h-4 w-4"></svg>
-      <span>Limpiar</span>
-    </button>
-  </div>
-
-  @if (filtered().length === 0) {
-    <div class="card p-10 text-center text-sm text-[#6e6e73]">
-      No se encontraron huéspedes con los filtros actuales.
-    </div>
-  } @else {
-    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      @for (guest of filtered(); track guest.id) {
-        <article class="card-interactive relative p-5">
-          <div class="flex items-start gap-3 pr-16">
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1d1d1f] text-xs font-semibold text-white">
-              {{ initials(guest) }}
-            </div>
-            <div class="min-w-0">
-              <h2 class="truncate font-sans text-base font-semibold text-[#1d1d1f]">
-                {{ guest.name }} {{ guest.paternal }} {{ guest.maternal }}
-              </h2>
-              <p class="tabular mt-1.5 flex items-center gap-1.5 text-xs text-[#6e6e73]">
-                <svg lucideCreditCard class="h-3.5 w-3.5 shrink-0 text-[#0071e3]"></svg>
-                <span>{{ guest.dni }}</span>
-              </p>
-              <p class="tabular mt-1 flex items-center gap-1.5 text-xs text-[#6e6e73]">
-                <svg lucidePhone class="h-3.5 w-3.5 shrink-0 text-[#0071e3]"></svg>
-                <span>{{ guest.phone }}</span>
-              </p>
-              <p class="mt-1 flex items-center gap-1.5 break-all text-xs text-[#6e6e73]">
-                <svg lucideMail class="h-3.5 w-3.5 shrink-0 text-[#0071e3]"></svg>
-                <span>{{ guest.email }}</span>
-              </p>
-            </div>
-            <div class="absolute right-4 top-4 flex gap-1.5">
-              <button
-                type="button"
-                class="btn-icon border-black/10 bg-[#f5f5f7] p-1.5 text-[#1d1d1f] hover:bg-[#e8e8ed]"
-                [attr.aria-label]="'Editar a ' + guest.name"
-                (click)="openEdit(guest)"
-              >
-                <svg lucidePencil class="h-3.5 w-3.5"></svg>
-              </button>
-              <button
-                type="button"
-                class="btn-icon border-red-200 bg-red-50 p-1.5 text-[#d70015] hover:bg-red-100"
-                [attr.aria-label]="'Eliminar a ' + guest.name"
-                (click)="deleteTarget.set(guest)"
-              >
-                <svg lucideTrash2 class="h-3.5 w-3.5"></svg>
-              </button>
-            </div>
-          </div>
-          <footer class="mt-4 flex items-center justify-between border-t border-black/6 pt-3">
-            <span
-              class="badge"
-              [class.bg-amber-50]="guest.status === 'Hospedado'"
-              [class.text-amber-700]="guest.status === 'Hospedado'"
-              [class.bg-emerald-50]="guest.status !== 'Hospedado'"
-              [class.text-emerald-700]="guest.status !== 'Hospedado'"
-            >
-              {{ guest.status }}
-            </span>
-            <small class="tabular text-xs text-[#6e6e73]">ID #{{ guest.id }}</small>
-          </footer>
-        </article>
-      }
-    </div>
-  }
-
-  @if (modal()) {
-    <div class="modal-backdrop" (click)="close()" role="presentation">
-      <section
-        class="modal-panel"
-        (click)="$event.stopPropagation()"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="guest-title"
-      >
-        <header class="flex items-center justify-between border-b border-black/8 px-6 py-4">
-          <h2 id="guest-title" class="text-lg font-semibold text-[#1d1d1f]">
-            {{ modal() === 'new' ? 'Registrar Huésped' : 'Editar Huésped' }}
-          </h2>
-          <button
-            type="button"
-            (click)="close()"
-            class="rounded-full bg-[#f5f5f7] p-1.5 text-[#6e6e73] hover:bg-[#e8e8ed]"
-            aria-label="Cerrar"
-          >
-            <svg lucideX class="h-4 w-4"></svg>
-          </button>
-        </header>
-        <form [formGroup]="form" (ngSubmit)="save()">
-          <div class="grid gap-4 p-6 md:grid-cols-2">
-            <div class="md:col-span-2">
-              <label class="label" for="name">Nombres *</label>
-              <input id="name" class="field" formControlName="name" placeholder="Nombres completos" />
-              @if (form.controls.name.touched && form.controls.name.invalid) {
-                <p class="error">Mínimo 3 caracteres.</p>
-              }
-            </div>
-            <div>
-              <label class="label" for="paternal">Apellido paterno *</label>
-              <input id="paternal" class="field" formControlName="paternal" />
-              @if (form.controls.paternal.touched && form.controls.paternal.invalid) {
-                <p class="error">Mínimo 3 caracteres.</p>
-              }
-            </div>
-            <div>
-              <label class="label" for="maternal">Apellido materno *</label>
-              <input id="maternal" class="field" formControlName="maternal" />
-              @if (form.controls.maternal.touched && form.controls.maternal.invalid) {
-                <p class="error">Mínimo 3 caracteres.</p>
-              }
-            </div>
-            <div>
-              <label class="label" for="dni">DNI *</label>
-              <input id="dni" class="field tabular" formControlName="dni" maxlength="8" inputmode="numeric" />
-              @if (form.controls.dni.touched && form.controls.dni.invalid) {
-                <p class="error">Debe tener 8 dígitos.</p>
-              }
-            </div>
-            <div>
-              <label class="label" for="phone">Teléfono *</label>
-              <input id="phone" class="field tabular" formControlName="phone" maxlength="9" inputmode="numeric" />
-              @if (form.controls.phone.touched && form.controls.phone.invalid) {
-                <p class="error">Debe tener 9 dígitos.</p>
-              }
-            </div>
-            <div [class.md:col-span-2]="modal() !== 'edit'">
-              <label class="label" for="email">Correo electrónico *</label>
-              <input id="email" class="field" type="email" formControlName="email" placeholder="ejemplo@correo.com" />
-              @if (form.controls.email.touched && form.controls.email.invalid) {
-                <p class="error">Ingresa un correo válido.</p>
-              }
-            </div>
-            @if (modal() === 'edit') {
-              <div>
-                <label class="label" for="guest-status">Estado</label>
-                <select id="guest-status" class="field" formControlName="status">
-                  <option>Activo</option>
-                  <option>Hospedado</option>
-                </select>
+    @if (loading()) {
+      <app-card-grid-skeleton />
+    } @else if (filtered().length === 0) {
+      <div class="card p-10 text-center text-sm text-[var(--ink-secondary)]">
+        No se encontraron huéspedes con los filtros actuales.
+      </div>
+    } @else {
+      <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        @for (guest of filtered(); track guest.id) {
+          <article class="card-interactive relative p-5">
+            <div class="flex items-start gap-3 pr-16">
+              <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--ink-primary)] text-xs font-semibold text-[var(--surface-pure)]">
+                {{ initials(guest) }}
               </div>
-            }
+              <div class="min-w-0">
+                <h2 class="truncate font-sans text-base font-semibold text-[var(--ink-primary)]">
+                  {{ guest.name }} {{ guest.paternal }} {{ guest.maternal }}
+                </h2>
+                <p class="tabular mt-1.5 flex items-center gap-1.5 text-xs text-[var(--ink-secondary)]">
+                  <svg lucideCreditCard class="h-3.5 w-3.5 shrink-0 text-[var(--accent-blue)]"></svg>
+                  <span>{{ guest.dni }}</span>
+                </p>
+                <p class="tabular mt-1 flex items-center gap-1.5 text-xs text-[var(--ink-secondary)]">
+                  <svg lucidePhone class="h-3.5 w-3.5 shrink-0 text-[var(--accent-blue)]"></svg>
+                  <span>{{ guest.phone }}</span>
+                </p>
+                <p class="mt-1 flex items-center gap-1.5 break-all text-xs text-[var(--ink-secondary)]">
+                  <svg lucideMail class="h-3.5 w-3.5 shrink-0 text-[var(--accent-blue)]"></svg>
+                  <span>{{ guest.email }}</span>
+                </p>
+              </div>
+              <div class="absolute right-4 top-4 flex gap-1.5">
+                <button
+                  type="button"
+                  class="btn-icon btn-icon-neutral p-1.5"
+                  [attr.aria-label]="'Editar a ' + guest.name"
+                  (click)="openEdit(guest)"
+                >
+                  <svg lucidePencil class="h-3.5 w-3.5"></svg>
+                </button>
+                <button
+                  type="button"
+                  class="btn-icon btn-icon-danger p-1.5"
+                  [attr.aria-label]="'Eliminar a ' + guest.name"
+                  (click)="deleteTarget.set(guest)"
+                >
+                  <svg lucideTrash2 class="h-3.5 w-3.5"></svg>
+                </button>
+              </div>
+            </div>
+            <footer class="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
+              <span
+                class="badge"
+                [class.badge-warning]="guest.status === 'Hospedado'"
+                [class.badge-success]="guest.status !== 'Hospedado'"
+              >
+                {{ guest.status }}
+              </span>
+              <small class="tabular text-xs text-[var(--ink-secondary)]">ID #{{ guest.id }}</small>
+            </footer>
+          </article>
+        }
+      </div>
+    }
+
+    @if (modal()) {
+      <div class="modal-backdrop" (click)="close()" role="presentation">
+        <section
+          class="modal-panel"
+          (click)="$event.stopPropagation()"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="guest-title"
+        >
+          <header class="flex items-center justify-between border-b border-[var(--border-subtle)] px-6 py-4">
+            <h2 id="guest-title" class="text-lg font-semibold text-[var(--ink-primary)]">
+              {{ modal() === 'new' ? 'Registrar Huésped' : 'Editar Huésped' }}
+            </h2>
+            <button
+              type="button"
+              (click)="close()"
+              class="btn-icon btn-icon-neutral p-1.5"
+              aria-label="Cerrar"
+            >
+              <svg lucideX class="h-4 w-4"></svg>
+            </button>
+          </header>
+          <form [formGroup]="form" (ngSubmit)="save()">
+            <div class="grid gap-4 p-6 md:grid-cols-2">
+              <div class="md:col-span-2">
+                <label class="label" for="name">Nombres *</label>
+                <input id="name" class="field" formControlName="name" placeholder="Nombres completos" />
+                @if (form.controls.name.touched && form.controls.name.invalid) {
+                  <p class="error">Mínimo 2 caracteres.</p>
+                }
+              </div>
+              <div>
+                <label class="label" for="paternal">Apellido paterno *</label>
+                <input id="paternal" class="field" formControlName="paternal" />
+                @if (form.controls.paternal.touched && form.controls.paternal.invalid) {
+                  <p class="error">Mínimo 2 caracteres.</p>
+                }
+              </div>
+              <div>
+                <label class="label" for="maternal">Apellido materno *</label>
+                <input id="maternal" class="field" formControlName="maternal" />
+                @if (form.controls.maternal.touched && form.controls.maternal.invalid) {
+                  <p class="error">Mínimo 2 caracteres.</p>
+                }
+              </div>
+              <div>
+                <label class="label" for="dni">DNI *</label>
+                <input id="dni" class="field tabular" formControlName="dni" maxlength="8" inputmode="numeric" />
+                @if (form.controls.dni.touched && form.controls.dni.invalid) {
+                  <p class="error">Debe tener 8 dígitos.</p>
+                }
+              </div>
+              <div>
+                <label class="label" for="phone">Teléfono *</label>
+                <input id="phone" class="field tabular" formControlName="phone" maxlength="9" inputmode="numeric" />
+                @if (form.controls.phone.touched && form.controls.phone.invalid) {
+                  <p class="error">Debe tener 9 dígitos.</p>
+                }
+              </div>
+              <div [class.md:col-span-2]="modal() !== 'edit'">
+                <label class="label" for="email">Correo electrónico *</label>
+                <input id="email" class="field" type="email" formControlName="email" placeholder="ejemplo@correo.com" />
+                @if (form.controls.email.touched && form.controls.email.invalid) {
+                  <p class="error">Ingresa un correo válido.</p>
+                }
+              </div>
+              @if (modal() === 'edit') {
+                <div>
+                  <label class="label" for="guest-status">Estado</label>
+                  <select id="guest-status" class="field" formControlName="status">
+                    <option>Activo</option>
+                    <option>Hospedado</option>
+                  </select>
+                </div>
+              }
+              @if (modalError()) {
+                <p class="error md:col-span-2" role="alert">{{ modalError() }}</p>
+              }
+            </div>
+            <footer class="modal-footer flex justify-end gap-2 px-6 py-4">
+              <button type="button" class="btn btn-secondary" (click)="close()">Cancelar</button>
+              <button class="btn btn-primary" [disabled]="saving()">
+                {{ saving() ? 'Guardando...' : modal() === 'new' ? 'Registrar huésped' : 'Guardar cambios' }}
+              </button>
+            </footer>
+          </form>
+        </section>
+      </div>
+    }
+
+    @if (deleteTarget(); as target) {
+      <div class="modal-backdrop" (click)="deleteTarget.set(null)" role="presentation">
+        <section
+          class="modal-panel"
+          (click)="$event.stopPropagation()"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="del-guest-title"
+        >
+          <header class="flex items-center justify-between border-b border-[var(--border-subtle)] px-6 py-4">
+            <h2 id="del-guest-title" class="flex items-center gap-2 text-lg font-semibold text-[var(--danger)]">
+              <svg lucideAlertTriangle class="h-5 w-5"></svg>
+              <span>Eliminar huésped</span>
+            </h2>
+            <button
+              type="button"
+              (click)="deleteTarget.set(null)"
+              class="btn-icon btn-icon-neutral p-1.5"
+              aria-label="Cerrar"
+            >
+              <svg lucideX class="h-4 w-4"></svg>
+            </button>
+          </header>
+          <div class="p-6 text-sm text-[var(--ink-primary)]">
+            ¿Seguro que deseas eliminar a <strong>{{ target.name }} {{ target.paternal }}</strong> (DNI {{ target.dni }})?
           </div>
-          <footer class="flex justify-end gap-2 border-t border-black/8 bg-[#f5f5f7]/70 px-6 py-4">
-            <button type="button" class="btn btn-secondary" (click)="close()">Cancelar</button>
-            <button class="btn btn-primary" [disabled]="saving()">
-              {{ saving() ? 'Guardando...' : modal() === 'new' ? 'Registrar huésped' : 'Guardar cambios' }}
+          <footer class="modal-footer flex justify-end gap-2 px-6 py-4">
+            <button type="button" class="btn btn-secondary" (click)="deleteTarget.set(null)">Cancelar</button>
+            <button type="button" class="btn btn-danger" [disabled]="saving()" (click)="confirmDelete()">
+              {{ saving() ? 'Eliminando...' : 'Eliminar' }}
             </button>
           </footer>
-        </form>
-      </section>
-    </div>
-  }
-
-  @if (deleteTarget(); as target) {
-    <div class="modal-backdrop" (click)="deleteTarget.set(null)" role="presentation">
-      <section
-        class="modal-panel"
-        (click)="$event.stopPropagation()"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="del-guest-title"
-      >
-        <header class="flex items-center justify-between border-b border-black/8 px-6 py-4">
-          <h2 id="del-guest-title" class="flex items-center gap-2 text-lg font-semibold text-[#d70015]">
-            <svg lucideAlertTriangle class="h-5 w-5"></svg>
-            <span>Eliminar huésped</span>
-          </h2>
-          <button
-            type="button"
-            (click)="deleteTarget.set(null)"
-            class="rounded-full bg-[#f5f5f7] p-1.5 text-[#6e6e73] hover:bg-[#e8e8ed]"
-            aria-label="Cerrar"
-          >
-            <svg lucideX class="h-4 w-4"></svg>
-          </button>
-        </header>
-        <div class="p-6 text-sm text-[#1d1d1f]">
-          ¿Seguro que deseas eliminar a <strong>{{ target.name }} {{ target.paternal }}</strong> (DNI {{ target.dni }})?
-        </div>
-        <footer class="flex justify-end gap-2 border-t border-black/8 bg-[#f5f5f7]/70 px-6 py-4">
-          <button type="button" class="btn btn-secondary" (click)="deleteTarget.set(null)">Cancelar</button>
-          <button type="button" class="btn btn-danger" [disabled]="saving()" (click)="confirmDelete()">
-            {{ saving() ? 'Eliminando...' : 'Eliminar' }}
-          </button>
-        </footer>
-      </section>
-    </div>
-  }
-</section>
+        </section>
+      </div>
+    }
+  </section>
 </div>
