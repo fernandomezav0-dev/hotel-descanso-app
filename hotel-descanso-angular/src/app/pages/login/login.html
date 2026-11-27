@@ -1,0 +1,35 @@
+<section class="flex min-h-[75vh] items-center justify-center bg-[#f5f5f7] px-4 py-16">
+  <div class="card w-full max-w-md p-8 shadow-[0_12px_36px_-14px_rgba(0,0,0,0.08)]">
+    <div class="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f5f5f7] text-[#0071e3]">
+      <svg lucideKeyRound class="h-5 w-5"></svg>
+    </div>
+    <h1 class="text-2xl font-semibold text-[#1d1d1f]">Acceso de recepción</h1>
+    <p class="mt-1.5 mb-6 text-sm text-[#6e6e73]">
+      Inicia sesión para administrar reservas, huéspedes y habitaciones.
+    </p>
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
+      <div>
+        <label class="label" for="admin-user">Usuario</label>
+        <input id="admin-user" class="field" autocomplete="username" formControlName="username" />
+      </div>
+      <div>
+        <label class="label" for="admin-password">Contraseña</label>
+        <input id="admin-password" class="field" type="password" autocomplete="current-password" formControlName="password" />
+      </div>
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <button class="btn btn-primary w-full py-3" [disabled]="loading()">
+        <svg lucideLogIn class="h-4 w-4"></svg>
+        <span>{{ loading() ? 'Verificando...' : 'Ingresar' }}</span>
+      </button>
+    </form>
+    <p class="mt-5 rounded-xl bg-[#f5f5f7] px-3.5 py-2.5 text-xs text-[#6e6e73]">
+      Credenciales de prueba: usuario <strong class="text-[#1d1d1f]">admin</strong> · contraseña <strong class="text-[#1d1d1f]">admin123</strong>
+    </p>
+    <a class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#0071e3] hover:underline" routerLink="/">
+      <svg lucideArrowLeft class="h-4 w-4"></svg>
+      <span>Volver al inicio</span>
+    </a>
+  </div>
+</section>

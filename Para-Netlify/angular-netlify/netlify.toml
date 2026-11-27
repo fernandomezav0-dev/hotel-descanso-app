@@ -1,0 +1,8 @@
+[build]
+  command = "npm run build"
+  publish = "dist/hotel-descanso-angular/browser"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

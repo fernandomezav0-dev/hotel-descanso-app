@@ -1,0 +1,123 @@
+<div class="flex min-h-screen flex-col">
+  <header class="sticky top-0 z-40 px-4 pt-3 pb-1 sm:px-6">
+    <nav class="apple-nav-pill mx-auto w-full max-w-[1140px] rounded-full px-4 sm:px-5">
+      <div class="flex min-h-[52px] items-center justify-between gap-4">
+        <a
+          routerLink="/"
+          class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-[#1d1d1f]"
+          (click)="menuOpen.set(false)"
+        >
+          <svg lucideBuilding2 class="h-[18px] w-[18px] text-[#0071e3]" [strokeWidth]="1.9"></svg>
+          <span>El Descanso Eterno</span>
+        </a>
+
+        <button
+          type="button"
+          class="rounded-full p-2 text-[#1d1d1f] hover:bg-black/5 lg:hidden"
+          aria-label="Abrir menú"
+          [attr.aria-expanded]="menuOpen()"
+          (click)="menuOpen.update(open => !open)"
+        >
+          @if (menuOpen()) {
+            <svg lucideX class="h-5 w-5"></svg>
+          } @else {
+            <svg lucideMenu class="h-5 w-5"></svg>
+          }
+        </button>
+
+        <div class="hidden items-center gap-1 lg:flex">
+          <a href="/#habitaciones" class="nav-link" (click)="goToRooms($event)">
+            <svg lucideBedDouble class="h-3.5 w-3.5 opacity-70" [strokeWidth]="1.9"></svg>
+            <span>Habitaciones</span>
+          </a>
+          <a routerLink="/reservas" routerLinkActive="nav-link-active" class="nav-link">
+            <svg lucideCalendarCheck class="h-3.5 w-3.5 opacity-70" [strokeWidth]="1.9"></svg>
+            <span>Reservas</span>
+          </a>
+          <a routerLink="/huespedes" routerLinkActive="nav-link-active" class="nav-link">
+            <svg lucideUsers class="h-3.5 w-3.5 opacity-70" [strokeWidth]="1.9"></svg>
+            <span>Huéspedes</span>
+          </a>
+          <a routerLink="/habitaciones-admin" routerLinkActive="nav-link-active" class="nav-link">
+            <svg lucideDoorOpen class="h-3.5 w-3.5 opacity-70" [strokeWidth]="1.9"></svg>
+            <span>Gestión</span>
+          </a>
+          <a routerLink="/nosotros" routerLinkActive="nav-link-active" class="nav-link">
+            <svg lucideInfo class="h-3.5 w-3.5 opacity-70" [strokeWidth]="1.9"></svg>
+            <span>Nosotros</span>
+          </a>
+
+          <button
+            type="button"
+            class="btn btn-accent ml-2 px-4 py-1.5 text-[13px]"
+            (click)="openLogin()"
+          >
+            @if (store.authenticated()) {
+              <svg lucideLogOut class="h-3.5 w-3.5"></svg>
+              <span>Cerrar sesión</span>
+            } @else {
+              <svg lucideLogIn class="h-3.5 w-3.5"></svg>
+              <span>Ingresar</span>
+            }
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    @if (menuOpen()) {
+      <div class="apple-nav-pill mx-auto mt-2 max-w-[1140px] space-y-1 rounded-3xl p-3 lg:hidden">
+        <a href="/#habitaciones" class="nav-link flex w-full py-2" (click)="goToRooms($event)">
+          <svg lucideBedDouble class="h-4 w-4 opacity-70"></svg>
+          <span>Habitaciones</span>
+        </a>
+        <a routerLink="/reservas" class="nav-link flex w-full py-2" (click)="menuOpen.set(false)">
+          <svg lucideCalendarCheck class="h-4 w-4 opacity-70"></svg>
+          <span>Reservas</span>
+        </a>
+        <a routerLink="/huespedes" class="nav-link flex w-full py-2" (click)="menuOpen.set(false)">
+          <svg lucideUsers class="h-4 w-4 opacity-70"></svg>
+          <span>Huéspedes</span>
+        </a>
+        <a routerLink="/habitaciones-admin" class="nav-link flex w-full py-2" (click)="menuOpen.set(false)">
+          <svg lucideDoorOpen class="h-4 w-4 opacity-70"></svg>
+          <span>Gestión</span>
+        </a>
+        <a routerLink="/nosotros" class="nav-link flex w-full py-2" (click)="menuOpen.set(false)">
+          <svg lucideInfo class="h-4 w-4 opacity-70"></svg>
+          <span>Nosotros</span>
+        </a>
+        <button type="button" class="btn btn-accent mt-1 w-full py-2 text-[13px]" (click)="openLogin()">
+          @if (store.authenticated()) {
+            <svg lucideLogOut class="h-4 w-4"></svg>
+            <span>Cerrar sesión</span>
+          } @else {
+            <svg lucideLogIn class="h-4 w-4"></svg>
+            <span>Ingresar</span>
+          }
+        </button>
+      </div>
+    }
+  </header>
+
+  <main class="flex-1">
+    <router-outlet />
+  </main>
+
+  <footer class="border-t border-black/8 bg-[#f5f5f7] py-10 text-[#6e6e73]">
+    <div class="container-hotel grid gap-6 text-xs md:grid-cols-3 md:items-center">
+      <div>
+        <p class="text-sm font-semibold text-[#1d1d1f]">Hotel El Descanso Eterno</p>
+        <p class="mt-1">San Isidro, Lima — Perú</p>
+      </div>
+      <div class="md:text-center">(01) 234-5674 · reservas&#64;eldescansoeterno.pe</div>
+      <div class="md:text-right">
+        Implementación Angular 22
+        <br />
+        <span class="font-medium text-[#1d1d1f]">Grupo APF2 · UTP</span>
+      </div>
+    </div>
+    <div class="container-hotel mt-6 border-t border-black/8 pt-5 text-center text-xs md:text-left">
+      Copyright © {{ year }} Hotel El Descanso Eterno. Todos los derechos reservados.
+    </div>
+  </footer>
+</div>

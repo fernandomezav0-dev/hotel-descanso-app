@@ -1,0 +1,21 @@
+﻿# Dependencies & builds
+node_modules/
+dist/
+.angular/
+.vite/
+*.tsbuildinfo
+
+# Portable MySQL runtime binaries & data
+runtime/mysql/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# OS / Editor / Logs
+.DS_Store
+Thumbs.db
+*.log
+__pycache__/
+.venv/
