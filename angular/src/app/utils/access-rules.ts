@@ -38,9 +38,18 @@ export function evaluateAdminAccess(user: AccessUser | null, targetUrl: string):
 
 const ADMIN_ROUTES = ['/admin', '/reservas', '/huespedes', '/habitaciones-admin'];
 
+function hasControlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 export function resolveSafeRedirect(nextParam: string, role: 'guest' | 'admin'): string {
   if (
     nextParam &&
+    !hasControlChars(nextParam) &&
     nextParam.startsWith('/') &&
     !nextParam.startsWith('//') &&
     !nextParam.startsWith('/\\')

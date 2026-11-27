@@ -146,26 +146,38 @@ describe('Route Guards, Hidden Admin RBAC & UI Parity Security Checks (R2 & R5)'
     expect(guestsTs).toContain("status: ['Activo']")
   })
 
-  it('safely resolves post-auth redirects and blocks /ingresar loops or guest access to admin query URLs', () => {
+  it('safely resolves post-auth redirects and blocks /ingresar loops or guest access to admin query/fragment URLs', () => {
     expect(resolveSafeRedirect('/ingresar', 'guest')).toBe('/mis-reservas')
     expect(resolveSafeRedirect('/ingresar?next=/admin', 'guest')).toBe('/mis-reservas')
+    expect(resolveSafeRedirect('/ingresar#foo', 'guest')).toBe('/mis-reservas')
+    expect(resolveSafeRedirect('/ingresar#foo', 'admin')).toBe('/admin')
     expect(resolveSafeRedirect('/ingresar/step', 'admin')).toBe('/admin')
+    expect(resolveSafeRedirect('/ingresar/step#foo', 'guest')).toBe('/mis-reservas')
     expect(resolveSafeRedirect('//evil.com', 'guest')).toBe('/mis-reservas')
     expect(resolveSafeRedirect('/\\evil.com', 'guest')).toBe('/mis-reservas')
     expect(resolveSafeRedirect('/\\evil.com', 'admin')).toBe('/admin')
+    expect(resolveSafeRedirect('/\t/evil.com', 'guest')).toBe('/mis-reservas')
+    expect(resolveSafeRedirect('/\n//evil.com', 'admin')).toBe('/admin')
+    expect(resolveSafeRedirect(' /admin', 'guest')).toBe('/mis-reservas')
     expect(resolveSafeRedirect('https://evil.com', 'admin')).toBe('/admin')
 
     for (const adminTarget of [
       '/admin?tab=1',
+      '/admin#foo',
       '/reservas?new=1',
+      '/reservas#foo',
       '/huespedes?q=a',
+      '/huespedes#foo',
       '/habitaciones-admin?x=1',
+      '/habitaciones-admin#foo',
     ]) {
       expect(resolveSafeRedirect(adminTarget, 'guest')).toBe('/mis-reservas')
     }
 
     expect(resolveSafeRedirect('/reservas?new=1', 'admin')).toBe('/reservas?new=1')
+    expect(resolveSafeRedirect('/admin#metrics', 'admin')).toBe('/admin#metrics')
     expect(resolveSafeRedirect('/mis-reservas?filter=1', 'guest')).toBe('/mis-reservas?filter=1')
+    expect(resolveSafeRedirect('/mis-reservas#top', 'guest')).toBe('/mis-reservas#top')
   })
 
   it('renders root authLoading skeleton before MainLayout mounts and hardens logout resilience', () => {

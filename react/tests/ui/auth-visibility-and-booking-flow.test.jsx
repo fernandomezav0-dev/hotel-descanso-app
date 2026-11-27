@@ -54,7 +54,7 @@ function LocationProbe() {
   const location = useLocation()
   return (
     <span data-testid="current-location" hidden>
-      {`${location.pathname}${location.search}`}
+      {`${location.pathname}${location.search}${location.hash}`}
     </span>
   )
 }
@@ -441,6 +441,46 @@ describe('Role visibility, guards, pre-login booking flow, and source hygiene', 
     await waitFor(() => {
       expect(screen.getByTestId('current-location').textContent).toBe('/admin')
     })
+  })
+
+  it('strips #fragment before matching /ingresar and admin routes during guest login redirect', async () => {
+    for (const encodedNext of ['%2Fingresar%23foo', '%2Fadmin%23foo', '%2F%09%2Fevil.com']) {
+      let currentUser = null
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init = {}) => {
+        const target = String(url)
+        if (target.endsWith('/api/auth/me')) {
+          return jsonResponse({ authenticated: Boolean(currentUser), user: currentUser })
+        }
+        if (target.startsWith('/api/rooms')) return jsonResponse({ rooms: sampleRooms })
+        if (target.endsWith('/api/auth/login') && init.method === 'POST') {
+          currentUser = {
+            id: 10,
+            role: 'guest',
+            guestId: 1,
+            name: 'María',
+            email: 'maria@correo.com',
+          }
+          return jsonResponse({ user: currentUser })
+        }
+        if (target.endsWith('/api/my/reservations')) return jsonResponse({ reservations: [] })
+        return jsonResponse({ error: 'Not found' }, 404)
+      })
+
+      renderApp([`/ingresar?next=${encodedNext}`])
+
+      const identifierInput = await screen.findByLabelText(/Correo electrónico o usuario/i)
+      const passwordInput = screen.getByLabelText(/Contraseña/i)
+      fireEvent.change(identifierInput, { target: { value: 'maria@correo.com' } })
+      fireEvent.change(passwordInput, { target: { value: 'secret123' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+      await screen.findByText('Aún no tienes reservas registradas')
+      expect(screen.getByTestId('current-location').textContent).toBe('/mis-reservas')
+      expect(screen.queryByTestId('page-skeleton')).toBeNull()
+
+      cleanup()
+      vi.restoreAllMocks()
+    }
   })
 
   it('contains zero hardcoded admin passwords, plain-text loading stubs, or React-only footer labels in react/src', () => {

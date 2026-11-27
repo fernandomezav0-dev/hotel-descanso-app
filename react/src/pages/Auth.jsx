@@ -25,25 +25,28 @@ const emptyRegisterForm = {
 
 const ADMIN_ROUTES = ['/admin', '/reservas', '/huespedes', '/habitaciones-admin']
 
+function hasControlChars(value) {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i)
+    if (code <= 0x1f || code === 0x7f) return true
+  }
+  return false
+}
+
 function resolveSafeRedirect(nextParam, role) {
   if (
     nextParam &&
+    !hasControlChars(nextParam) &&
     nextParam.startsWith('/') &&
     !nextParam.startsWith('//') &&
     !nextParam.startsWith('/\\')
   ) {
-    const isAuthRoute =
-      nextParam === '/ingresar' ||
-      nextParam.startsWith('/ingresar?') ||
-      nextParam.startsWith('/ingresar/')
-    if (isAuthRoute) {
+    const nextPath = nextParam.split('?')[0].split('#')[0]
+    if (nextPath === '/ingresar' || nextPath.startsWith('/ingresar/')) {
       return role === 'admin' ? '/admin' : '/mis-reservas'
     }
     const isAdminTarget = ADMIN_ROUTES.some(
-      (prefix) =>
-        nextParam === prefix ||
-        nextParam.startsWith(`${prefix}?`) ||
-        nextParam.startsWith(`${prefix}/`),
+      (prefix) => nextPath === prefix || nextPath.startsWith(`${prefix}/`),
     )
     if (isAdminTarget && role !== 'admin') {
       return '/mis-reservas'
