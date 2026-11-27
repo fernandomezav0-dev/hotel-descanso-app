@@ -404,6 +404,45 @@ describe('Role visibility, guards, pre-login booking flow, and source hygiene', 
     expect(screen.queryByTestId('admin-kpi-grid')).toBeNull()
   })
 
+  it('blocks /\\evil.com backslash redirect targets in /ingresar?next=... for both guest and admin', async () => {
+    let activeRole = 'guest'
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const target = String(url)
+      if (target.endsWith('/api/auth/me')) {
+        return jsonResponse({
+          authenticated: true,
+          user:
+            activeRole === 'admin'
+              ? { id: 0, role: 'admin', guestId: null, name: 'Administrador', username: 'admin' }
+              : { id: 10, role: 'guest', guestId: 1, name: 'María', email: 'maria@correo.com' },
+        })
+      }
+      if (target.startsWith('/api/rooms')) return jsonResponse({ rooms: sampleRooms })
+      if (target.endsWith('/api/my/reservations')) return jsonResponse({ reservations: [] })
+      if (target.endsWith('/api/admin/metrics')) {
+        return jsonResponse({
+          activeReservations: 4,
+          availableRooms: 2,
+          totalGuests: 7,
+          confirmedRevenue: 1450,
+        })
+      }
+      return jsonResponse({ error: 'Not found' }, 404)
+    })
+
+    renderApp(['/ingresar?next=%2F%5Cevil.com'])
+    await waitFor(() => {
+      expect(screen.getByTestId('current-location').textContent).toBe('/mis-reservas')
+    })
+
+    cleanup()
+    activeRole = 'admin'
+    renderApp(['/ingresar?next=%2F%5Cevil.com'])
+    await waitFor(() => {
+      expect(screen.getByTestId('current-location').textContent).toBe('/admin')
+    })
+  })
+
   it('contains zero hardcoded admin passwords, plain-text loading stubs, or React-only footer labels in react/src', () => {
     const files = collectSourceFiles(srcDir)
     expect(files.length).toBeGreaterThan(5)

@@ -26,7 +26,12 @@ const emptyRegisterForm = {
 const ADMIN_ROUTES = ['/admin', '/reservas', '/huespedes', '/habitaciones-admin']
 
 function resolveSafeRedirect(nextParam, role) {
-  if (nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')) {
+  if (
+    nextParam &&
+    nextParam.startsWith('/') &&
+    !nextParam.startsWith('//') &&
+    !nextParam.startsWith('/\\')
+  ) {
     const isAuthRoute =
       nextParam === '/ingresar' ||
       nextParam.startsWith('/ingresar?') ||

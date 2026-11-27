@@ -45,6 +45,7 @@ No es necesario ejecutar migraciones manuales previas:
 Ejecuta estos comandos localmente con **Node.js 20+** para generar valores criptográficamente seguros antes de copiarlos en Vercel (nunca los guardes en Git):
 
 ### 3.1 Generar `AUTH_SECRET` (hexadecimal de 64 caracteres)
+Compatible con Bash y Windows PowerShell 5.1+:
 ```bash
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
@@ -56,9 +57,9 @@ Reemplaza `<TU_CONTRASENA_ADMIN>` por una contraseña segura (mínimo 6 caracter
 node -e "const c=require('node:crypto'),s=c.randomBytes(16).toString('hex');console.log('scrypt$'+s+'$'+c.scryptSync(process.argv[1],s,64).toString('hex'))" "<TU_CONTRASENA_ADMIN>"
 ```
 
-En PowerShell (Windows), puedes usar exactamente el mismo comando entre comillas simples para evitar expansión de variables:
+En Windows PowerShell 5.1+, usa comillas dobles externas, comillas simples internas para Node y comillas simples alrededor de `<TU_CONTRASENA_ADMIN>` para evitar expansión de variables:
 ```powershell
-node -e 'const c=require("node:crypto"),s=c.randomBytes(16).toString("hex");console.log("scrypt$"+s+"$"+c.scryptSync(process.argv[1],s,64).toString("hex"))' '<TU_CONTRASENA_ADMIN>'
+node -e "const c=require('node:crypto'),s=c.randomBytes(16).toString('hex');console.log(['scrypt',s,c.scryptSync(process.argv[1],s,64).toString('hex')].join('$'))" '<TU_CONTRASENA_ADMIN>'
 ```
 
 > El hash generado coincide exactamente con `verifyPassword()` en `api/_lib/auth.js` (`scrypt` con sal hexadecimal de 16 bytes y clave derivada de 64 bytes).
@@ -77,6 +78,8 @@ Configura exactamente estas variables en **ambos** proyectos de Vercel (**Produc
 | `ADMIN_USERNAME` | Sí | `admin` (o el usuario administrador deseado) |
 | `ADMIN_PASSWORD_HASH` | Sí (o `ADMIN_PASSWORD`) | `scrypt$<SALT_HEX>$<HASH_HEX>` generado en §3.2 |
 | `ADMIN_PASSWORD` | Alternativa a `ADMIN_PASSWORD_HASH` | Solo usar si no configuras `ADMIN_PASSWORD_HASH` |
+
+> **Alternativa con Vercel CLI:** También puedes registrar cada variable de forma interactiva desde `react/` y `angular/` con `vercel env add <NOMBRE_VARIABLE> production` (y repetir para `preview` si aplica).
 
 ---
 

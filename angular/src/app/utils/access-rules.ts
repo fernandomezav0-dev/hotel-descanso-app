@@ -39,7 +39,12 @@ export function evaluateAdminAccess(user: AccessUser | null, targetUrl: string):
 const ADMIN_ROUTES = ['/admin', '/reservas', '/huespedes', '/habitaciones-admin'];
 
 export function resolveSafeRedirect(nextParam: string, role: 'guest' | 'admin'): string {
-  if (nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')) {
+  if (
+    nextParam &&
+    nextParam.startsWith('/') &&
+    !nextParam.startsWith('//') &&
+    !nextParam.startsWith('/\\')
+  ) {
     const nextPath = nextParam.split('?')[0].split('#')[0];
     if (nextPath === '/ingresar' || nextPath.startsWith('/ingresar/')) {
       return role === 'admin' ? '/admin' : '/mis-reservas';

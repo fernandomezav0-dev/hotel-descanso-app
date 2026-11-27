@@ -151,6 +151,8 @@ describe('Route Guards, Hidden Admin RBAC & UI Parity Security Checks (R2 & R5)'
     expect(resolveSafeRedirect('/ingresar?next=/admin', 'guest')).toBe('/mis-reservas')
     expect(resolveSafeRedirect('/ingresar/step', 'admin')).toBe('/admin')
     expect(resolveSafeRedirect('//evil.com', 'guest')).toBe('/mis-reservas')
+    expect(resolveSafeRedirect('/\\evil.com', 'guest')).toBe('/mis-reservas')
+    expect(resolveSafeRedirect('/\\evil.com', 'admin')).toBe('/admin')
     expect(resolveSafeRedirect('https://evil.com', 'admin')).toBe('/admin')
 
     for (const adminTarget of [
