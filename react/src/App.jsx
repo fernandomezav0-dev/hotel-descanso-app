@@ -5,8 +5,8 @@ import { PageSkeleton } from './components/Skeletons'
 import { HotelProvider } from './context/HotelContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { useHotel } from './context/useHotel'
+import Home from './pages/Home'
 
-const Home = lazy(() => import('./pages/Home'))
 const About = lazy(() => import('./pages/About'))
 const Auth = lazy(() => import('./pages/Auth'))
 const MyReservations = lazy(() => import('./pages/MyReservations'))
@@ -16,10 +16,10 @@ const Guests = lazy(() => import('./pages/Guests'))
 const RoomsAdmin = lazy(() => import('./pages/RoomsAdmin'))
 
 function RequireAuth({ children }) {
-  const { authenticated, authLoading } = useHotel()
+  const { authenticated, authLoading, loggingOut } = useHotel()
   const location = useLocation()
 
-  if (authLoading) return <PageSkeleton />
+  if (authLoading || loggingOut) return <PageSkeleton />
   if (!authenticated) {
     const next = encodeURIComponent(`${location.pathname}${location.search}`)
     return <Navigate to={`/ingresar?next=${next}`} replace />
@@ -28,10 +28,10 @@ function RequireAuth({ children }) {
 }
 
 function RequireAdmin({ children }) {
-  const { authenticated, isAdmin, authLoading } = useHotel()
+  const { authenticated, isAdmin, authLoading, loggingOut } = useHotel()
   const location = useLocation()
 
-  if (authLoading) return <PageSkeleton />
+  if (authLoading || loggingOut) return <PageSkeleton />
   if (!authenticated) {
     const next = encodeURIComponent(`${location.pathname}${location.search}`)
     return <Navigate to={`/ingresar?next=${next}`} replace />

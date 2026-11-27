@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Building2,
   CalendarCheck,
@@ -40,19 +40,45 @@ const ADMIN_LINKS = [
   { to: '/nosotros', label: 'Nosotros', icon: Info },
 ]
 
+const PROTECTED_PREFIXES = [
+  '/mis-reservas',
+  '/admin',
+  '/reservas',
+  '/huespedes',
+  '/habitaciones-admin',
+]
+
 export default function Layout() {
-  const { user, authenticated, isAdmin, authLoading, logout } = useHotel()
+  const { user, authenticated, isAdmin, authLoading, loggingOut, clearLoggingOut, logout } =
+    useHotel()
   const { isDark, toggleTheme } = useTheme()
+  const location = useLocation()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [year] = useState(() => new Date().getFullYear())
 
-  const links = authLoading || !authenticated ? PUBLIC_LINKS : isAdmin ? ADMIN_LINKS : GUEST_LINKS
+  const isProtectedPath = PROTECTED_PREFIXES.some(
+    (prefix) => location.pathname === prefix || location.pathname.startsWith(`${prefix}/`),
+  )
+
+  useEffect(() => {
+    if (loggingOut && !user && !isProtectedPath) {
+      clearLoggingOut()
+    }
+  }, [loggingOut, user, isProtectedPath, clearLoggingOut])
+
+  const links =
+    authLoading || loggingOut || !authenticated
+      ? PUBLIC_LINKS
+      : isAdmin
+        ? ADMIN_LINKS
+        : GUEST_LINKS
 
   async function handleLogout() {
+    if (loggingOut) return
     setMenuOpen(false)
-    navigate('/', { replace: true })
     await logout()
+    navigate('/', { replace: true })
   }
 
   return (
@@ -118,7 +144,7 @@ export default function Layout() {
                 {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
 
-              {!authLoading && authenticated ? (
+              {!authLoading && !loggingOut && authenticated ? (
                 <div className="ml-1.5 flex items-center gap-2">
                   <span
                     className={`badge ${isAdmin ? 'badge-info' : 'badge-neutral'} max-w-[160px] truncate`}
@@ -139,6 +165,7 @@ export default function Layout() {
                   <button
                     type="button"
                     className="btn btn-accent px-4 py-1.5 text-[13px]"
+                    disabled={loggingOut}
                     onClick={handleLogout}
                   >
                     <LogOut className="h-3.5 w-3.5" />
@@ -179,7 +206,7 @@ export default function Layout() {
               )
             })}
 
-            {!authLoading && authenticated ? (
+            {!authLoading && !loggingOut && authenticated ? (
               <div className="mt-2 space-y-2 border-t border-[var(--border-subtle)] pt-2">
                 <div className="flex items-center gap-2 px-3 py-1 text-xs font-medium text-[var(--ink-secondary)]">
                   {isAdmin ? (
@@ -197,6 +224,8 @@ export default function Layout() {
                 <button
                   type="button"
                   className="btn btn-accent w-full py-2 text-[13px]"
+                  data-testid="logout-button-mobile"
+                  disabled={loggingOut}
                   onClick={handleLogout}
                 >
                   <LogOut className="h-4 w-4" />

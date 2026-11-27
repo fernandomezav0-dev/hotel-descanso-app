@@ -10,6 +10,7 @@ import { HotelContext } from './useHotel'
 export function HotelProvider({ children }) {
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
+  const [loggingOut, setLoggingOut] = useState(false)
 
   const [rooms, setRooms] = useState([])
   const [roomsLoading, setRoomsLoading] = useState(true)
@@ -44,6 +45,7 @@ export function HotelProvider({ children }) {
   }, [])
 
   const refreshMe = useCallback(async () => {
+    setLoggingOut(false)
     setAuthLoading(true)
     try {
       const res = await hotelApi.getMe()
@@ -163,7 +165,12 @@ export function HotelProvider({ children }) {
     setBookingDraftState(null)
   }, [])
 
+  const clearLoggingOut = useCallback(() => {
+    setLoggingOut(false)
+  }, [])
+
   const login = useCallback(async (identifier, password) => {
+    setLoggingOut(false)
     const res = await hotelApi.login(identifier, password)
     const loggedInUser = res?.user ?? null
     setUser(loggedInUser)
@@ -171,6 +178,7 @@ export function HotelProvider({ children }) {
   }, [])
 
   const register = useCallback(async (payload) => {
+    setLoggingOut(false)
     const res = await hotelApi.register(payload)
     const registeredUser = res?.user ?? null
     setUser(registeredUser)
@@ -178,8 +186,11 @@ export function HotelProvider({ children }) {
   }, [])
 
   const logout = useCallback(async () => {
+    setLoggingOut(true)
     try {
       await hotelApi.logout()
+    } catch {
+      // Always clear local session even if the network request fails
     } finally {
       setUser(null)
       setMyReservations([])
@@ -292,9 +303,11 @@ export function HotelProvider({ children }) {
     () => ({
       user,
       authLoading,
-      authenticated: Boolean(user),
-      isAdmin: user?.role === 'admin',
-      isGuest: user?.role === 'guest',
+      loggingOut,
+      clearLoggingOut,
+      authenticated: Boolean(user) && !loggingOut,
+      isAdmin: user?.role === 'admin' && !loggingOut,
+      isGuest: user?.role === 'guest' && !loggingOut,
 
       rooms,
       roomsLoading,
@@ -341,6 +354,8 @@ export function HotelProvider({ children }) {
     [
       user,
       authLoading,
+      loggingOut,
+      clearLoggingOut,
       rooms,
       roomsLoading,
       refreshPublicRooms,

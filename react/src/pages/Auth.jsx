@@ -27,6 +27,13 @@ const ADMIN_ROUTES = ['/admin', '/reservas', '/huespedes', '/habitaciones-admin'
 
 function resolveSafeRedirect(nextParam, role) {
   if (nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')) {
+    const isAuthRoute =
+      nextParam === '/ingresar' ||
+      nextParam.startsWith('/ingresar?') ||
+      nextParam.startsWith('/ingresar/')
+    if (isAuthRoute) {
+      return role === 'admin' ? '/admin' : '/mis-reservas'
+    }
     const isAdminTarget = ADMIN_ROUTES.some(
       (prefix) =>
         nextParam === prefix ||
@@ -46,6 +53,7 @@ export default function Auth() {
     user,
     authenticated,
     authLoading,
+    loggingOut,
     bookingDraft,
     clearDraft,
     login,
@@ -65,23 +73,30 @@ export default function Auth() {
   const [error, setError] = useState('')
   const [conflictError, setConflictError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [redirecting, setRedirecting] = useState(false)
   const [bookingCompleted, setBookingCompleted] = useState(false)
   const autoSubmittedRef = useRef(false)
+  const mountedRef = useRef(true)
 
   useEffect(() => {
-    if (authLoading || !authenticated || !user) return
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (authLoading || loggingOut || !authenticated || !user) return
     if (!isConfirmBookingFlow || !bookingDraft) return
     if (autoSubmittedRef.current) return
 
     autoSubmittedRef.current = true
     const draftSnapshot = { ...bookingDraft }
 
-    let cancelled = false
-
     ;(async () => {
       if (user.role === 'admin') {
         const target = buildAdminReservationPrefillUrl(draftSnapshot)
-        if (cancelled) return
+        if (!mountedRef.current) return
         setBookingCompleted(true)
         clearDraft()
         navigate(target, { replace: true })
@@ -95,7 +110,7 @@ export default function Auth() {
           exit: draftSnapshot.exit,
           observations: draftSnapshot.observations || '',
         })
-        if (cancelled) return
+        if (!mountedRef.current) return
         setBookingCompleted(true)
         clearDraft()
         const reservationId = res?.reservation?.id
@@ -107,18 +122,15 @@ export default function Auth() {
           state: { notice },
         })
       } catch (err) {
-        if (cancelled) return
+        if (!mountedRef.current) return
         setConflictError(
           err.message || 'No se pudo confirmar la reserva con las fechas seleccionadas.',
         )
       }
     })()
-
-    return () => {
-      cancelled = true
-    }
   }, [
     authLoading,
+    loggingOut,
     authenticated,
     user,
     isConfirmBookingFlow,
@@ -128,15 +140,25 @@ export default function Auth() {
     navigate,
   ])
 
-  if (authLoading) {
+  if (authLoading || loggingOut) {
     return <PageSkeleton />
   }
 
-  if (authenticated && !isConfirmBookingFlow && !conflictError && !bookingCompleted) {
+  if (
+    authenticated &&
+    !isConfirmBookingFlow &&
+    !conflictError &&
+    !bookingCompleted &&
+    !redirecting
+  ) {
     return <Navigate to={resolveSafeRedirect(nextParam, user?.role)} replace />
   }
 
-  if (authenticated && (isConfirmBookingFlow || bookingCompleted) && !conflictError) {
+  if (
+    authenticated &&
+    (isConfirmBookingFlow || bookingCompleted || redirecting) &&
+    !conflictError
+  ) {
     return <PageSkeleton />
   }
 
@@ -155,6 +177,7 @@ export default function Auth() {
         return
       }
       if (!isConfirmBookingFlow) {
+        setRedirecting(true)
         navigate(resolveSafeRedirect(nextParam, loggedUser.role), { replace: true })
       }
     } catch (err) {
@@ -202,6 +225,7 @@ export default function Auth() {
         password: regForm.password,
       })
       if (!isConfirmBookingFlow) {
+        setRedirecting(true)
         navigate(resolveSafeRedirect(nextParam, registeredUser?.role), { replace: true })
       }
     } catch (err) {
