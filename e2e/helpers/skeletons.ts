@@ -27,9 +27,8 @@ export async function captureSkeletonsDuringNavigation(
     if (!held) {
       held = true;
       heldAt = Date.now();
-      await new Promise((r) => setTimeout(r, delayMs));
-      await routeHeld;
     }
+    await routeHeld;
     await route.continue();
   };
 
@@ -40,13 +39,17 @@ export async function captureSkeletonsDuringNavigation(
   let maxPulseCandidates = 0;
 
   try {
-    const actionPromise = actionFn();
+    let actionError: unknown = null;
+    const actionPromise = actionFn().catch((err) => {
+      actionError = err;
+    });
 
-    const holdWaitDeadline = Date.now() + 5000;
+    const holdWaitDeadline = Date.now() + 15_000;
     while (true) {
+      if (actionError) break;
       const now = Date.now();
       if (!held && now >= holdWaitDeadline) break;
-      if (held && now >= heldAt + delayMs + 500) break;
+      if (held && now >= heldAt + delayMs + 1_000) break;
 
       const snapshot = await page
         .evaluate(() => {
@@ -115,6 +118,7 @@ export async function captureSkeletonsDuringNavigation(
 
     releaseRoute();
     await actionPromise;
+    if (actionError) throw actionError;
     await page.waitForLoadState('networkidle').catch(() => undefined);
     await page.waitForTimeout(150);
   } finally {
