@@ -44,9 +44,9 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {adminMetricsLoading || !adminMetrics ? (
+        {adminMetricsLoading ? (
           <KpiRowSkeleton />
-        ) : (
+        ) : adminMetrics ? (
           <div
             className="grid grid-cols-2 gap-4 sm:grid-cols-4"
             data-testid="admin-kpi-grid"
@@ -99,7 +99,7 @@ export default function AdminDashboard() {
               </span>
             </Link>
           </div>
-        )}
+        ) : null}
 
         <div className="grid gap-5 md:grid-cols-3">
           <Link to="/reservas" className="card-interactive group p-6">

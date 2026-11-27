@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../../src/App'
 import { HotelProvider } from '../../src/context/HotelContext'
@@ -50,11 +50,21 @@ function jsonResponse(body, status = 200) {
   })
 }
 
+function LocationProbe() {
+  const location = useLocation()
+  return (
+    <span data-testid="current-location" hidden>
+      {`${location.pathname}${location.search}`}
+    </span>
+  )
+}
+
 function renderApp(initialEntries = ['/']) {
   return render(
     <ThemeProvider>
       <HotelProvider>
         <MemoryRouter initialEntries={initialEntries}>
+          <LocationProbe />
           <AppRoutes />
         </MemoryRouter>
       </HotelProvider>
@@ -287,6 +297,111 @@ describe('Role visibility, guards, pre-login booking flow, and source hygiene', 
       expect(screen.getByRole('link', { name: 'Huéspedes' })).toBeTruthy()
       expect(screen.getByRole('link', { name: 'Habitaciones' })).toBeTruthy()
     })
+  })
+
+  it('navigates cleanly to / (not /ingresar?next=...) when clicking Salir from /mis-reservas', async () => {
+    let currentUser = {
+      id: 10,
+      role: 'guest',
+      guestId: 1,
+      name: 'María',
+      email: 'maria@correo.com',
+    }
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init = {}) => {
+      const target = String(url)
+      if (target.endsWith('/api/auth/me')) {
+        return jsonResponse({ authenticated: Boolean(currentUser), user: currentUser })
+      }
+      if (target.endsWith('/api/auth/logout') && init.method === 'POST') {
+        currentUser = null
+        return jsonResponse({ ok: true })
+      }
+      if (target.startsWith('/api/rooms')) return jsonResponse({ rooms: sampleRooms })
+      if (target.endsWith('/api/my/reservations')) return jsonResponse({ reservations: [] })
+      return jsonResponse({ error: 'Not found' }, 404)
+    })
+
+    renderApp(['/mis-reservas'])
+
+    await screen.findByText('Aún no tienes reservas registradas')
+    expect(screen.getByTestId('current-location').textContent).toBe('/mis-reservas')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salir' }))
+
+    await screen.findByText('Hotel El Descanso Eterno.')
+    await waitFor(() => {
+      expect(screen.getByTestId('current-location').textContent).toBe('/')
+      expect(screen.getByRole('link', { name: 'Ingresar' })).toBeTruthy()
+    })
+  })
+
+  it('navigates cleanly to / (not /ingresar?next=...) when clicking Salir from /admin', async () => {
+    let currentUser = {
+      id: 0,
+      role: 'admin',
+      guestId: null,
+      name: 'Administrador',
+      username: 'admin',
+    }
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init = {}) => {
+      const target = String(url)
+      if (target.endsWith('/api/auth/me')) {
+        return jsonResponse({ authenticated: Boolean(currentUser), user: currentUser })
+      }
+      if (target.endsWith('/api/auth/logout') && init.method === 'POST') {
+        currentUser = null
+        return jsonResponse({ ok: true })
+      }
+      if (target.startsWith('/api/rooms')) return jsonResponse({ rooms: sampleRooms })
+      if (target.endsWith('/api/admin/metrics')) {
+        return jsonResponse({
+          activeReservations: 4,
+          availableRooms: 2,
+          totalGuests: 7,
+          confirmedRevenue: 1450,
+        })
+      }
+      return jsonResponse({ error: 'Not found' }, 404)
+    })
+
+    renderApp(['/admin'])
+
+    await screen.findByTestId('admin-kpi-grid')
+    expect(screen.getByTestId('current-location').textContent).toBe('/admin')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salir' }))
+
+    await screen.findByText('Hotel El Descanso Eterno.')
+    await waitFor(() => {
+      expect(screen.getByTestId('current-location').textContent).toBe('/')
+      expect(screen.getByRole('link', { name: 'Ingresar' })).toBeTruthy()
+      expect(screen.queryByRole('link', { name: 'Panel' })).toBeNull()
+    })
+  })
+
+  it('does not leave KpiRowSkeleton visible below error banner if /api/admin/metrics fails', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const target = String(url)
+      if (target.endsWith('/api/auth/me')) {
+        return jsonResponse({
+          authenticated: true,
+          user: { id: 0, role: 'admin', guestId: null, name: 'Administrador', username: 'admin' },
+        })
+      }
+      if (target.startsWith('/api/rooms')) return jsonResponse({ rooms: sampleRooms })
+      if (target.endsWith('/api/admin/metrics')) {
+        return jsonResponse({ error: 'Fallo temporal de métricas' }, 500)
+      }
+      return jsonResponse({ error: 'Not found' }, 404)
+    })
+
+    renderApp(['/admin'])
+
+    await screen.findByText('Fallo temporal de métricas')
+    expect(screen.queryByTestId('kpi-row-skeleton')).toBeNull()
+    expect(screen.queryByTestId('admin-kpi-grid')).toBeNull()
   })
 
   it('contains zero hardcoded admin passwords, plain-text loading stubs, or React-only footer labels in react/src', () => {

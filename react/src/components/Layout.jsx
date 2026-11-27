@@ -51,8 +51,8 @@ export default function Layout() {
 
   async function handleLogout() {
     setMenuOpen(false)
+    navigate('/', { replace: true })
     await logout()
-    navigate('/')
   }
 
   return (
