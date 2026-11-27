@@ -41,9 +41,14 @@ export class AuthService {
 
   readonly user = signal<SessionUser | null>(null);
   readonly authLoading = signal(true);
+  readonly layoutMounted = signal(false);
   readonly authenticated = computed(() => Boolean(this.user()));
   readonly isAdmin = computed(() => this.user()?.role === 'admin');
   readonly isGuest = computed(() => this.user()?.role === 'guest');
+
+  setLayoutMounted(mounted: boolean): void {
+    this.layoutMounted.set(mounted);
+  }
 
   ensureHydrated(): Promise<SessionUser | null> {
     if (!this.authLoading()) {
@@ -111,6 +116,8 @@ export class AuthService {
       await firstValueFrom(
         this.http.post<{ ok: boolean }>('/api/auth/logout', {}, { withCredentials: true }),
       );
+    } catch {
+      /* Always clear local session even if the logout request fails */
     } finally {
       this.user.set(null);
       this.authLoading.set(false);

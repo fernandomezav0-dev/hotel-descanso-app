@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { evaluateAdminAccess, evaluateAuthAccess } from '../../src/app/utils/access-rules.ts'
+import { evaluateAdminAccess, evaluateAuthAccess, resolveSafeRedirect } from '../../src/app/utils/access-rules.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const angularSrc = path.resolve(__dirname, '..', '..', 'src')
@@ -144,5 +144,48 @@ describe('Route Guards, Hidden Admin RBAC & UI Parity Security Checks (R2 & R5)'
       'utf8',
     )
     expect(guestsTs).toContain("status: ['Activo']")
+  })
+
+  it('safely resolves post-auth redirects and blocks /ingresar loops or guest access to admin query URLs', () => {
+    expect(resolveSafeRedirect('/ingresar', 'guest')).toBe('/mis-reservas')
+    expect(resolveSafeRedirect('/ingresar?next=/admin', 'guest')).toBe('/mis-reservas')
+    expect(resolveSafeRedirect('/ingresar/step', 'admin')).toBe('/admin')
+    expect(resolveSafeRedirect('//evil.com', 'guest')).toBe('/mis-reservas')
+    expect(resolveSafeRedirect('https://evil.com', 'admin')).toBe('/admin')
+
+    for (const adminTarget of [
+      '/admin?tab=1',
+      '/reservas?new=1',
+      '/huespedes?q=a',
+      '/habitaciones-admin?x=1',
+    ]) {
+      expect(resolveSafeRedirect(adminTarget, 'guest')).toBe('/mis-reservas')
+    }
+
+    expect(resolveSafeRedirect('/reservas?new=1', 'admin')).toBe('/reservas?new=1')
+    expect(resolveSafeRedirect('/mis-reservas?filter=1', 'guest')).toBe('/mis-reservas?filter=1')
+  })
+
+  it('renders root authLoading skeleton before MainLayout mounts and hardens logout resilience', () => {
+    const appHtml = fs.readFileSync(path.join(angularSrc, 'app', 'app.html'), 'utf8')
+    const appTs = fs.readFileSync(path.join(angularSrc, 'app', 'app.ts'), 'utf8')
+    expect(appHtml).toContain('auth.authLoading() && !auth.layoutMounted()')
+    expect(appHtml).toContain('<app-page-skeleton')
+    expect(appTs).toContain('PageSkeleton')
+    expect(appTs).toContain('this.auth.ensureHydrated()')
+
+    const authServiceTs = fs.readFileSync(
+      path.join(angularSrc, 'app', 'services', 'auth.service.ts'),
+      'utf8',
+    )
+    expect(authServiceTs).toMatch(/async logout\(\)[\s\S]*?\}\s*catch\s*\{[\s\S]*?\}\s*finally\s*\{/)
+
+    const mainLayoutTs = fs.readFileSync(
+      path.join(angularSrc, 'app', 'layout', 'main-layout', 'main-layout.ts'),
+      'utf8',
+    )
+    expect(mainLayoutTs).toContain("this.router.navigate(['/'], { replaceUrl: true })")
+    expect(mainLayoutTs).toContain('setLayoutMounted(true)')
+    expect(mainLayoutTs).toContain('setLayoutMounted(false)')
   })
 })

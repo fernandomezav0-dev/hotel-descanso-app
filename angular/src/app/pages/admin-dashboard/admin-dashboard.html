@@ -28,7 +28,7 @@
       </div>
     }
 
-    @if (loading() || !metrics()) {
+    @if (loading()) {
       <app-kpi-row-skeleton />
     } @else if (metrics(); as m) {
       <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">

@@ -13,6 +13,7 @@ import { AuthService, SessionUser } from '../../services/auth.service';
 import { BookingDraftService } from '../../services/booking-draft.service';
 import { formatMoney, HotelStore } from '../../services/hotel-store.service';
 import { NoticeService } from '../../services/notice.service';
+import { resolveSafeRedirect } from '../../utils/access-rules';
 import { formatDateDisplay, nightsBetween } from '../../utils/booking-helpers';
 
 @Component({
@@ -195,19 +196,7 @@ export class Auth implements OnInit {
   }
 
   private async redirectAfterAuth(user: SessionUser): Promise<void> {
-    const next = this.nextParam();
-    if (next && next.startsWith('/') && !next.startsWith('//') && next !== '/ingresar') {
-      if (user.role === 'admin') {
-        await this.router.navigateByUrl(next, { replaceUrl: true });
-        return;
-      }
-      if (!['/admin', '/reservas', '/huespedes', '/habitaciones-admin'].includes(next)) {
-        await this.router.navigateByUrl(next, { replaceUrl: true });
-        return;
-      }
-    }
-    await this.router.navigate([user.role === 'admin' ? '/admin' : '/mis-reservas'], {
-      replaceUrl: true,
-    });
+    const target = resolveSafeRedirect(this.nextParam(), user.role);
+    await this.router.navigateByUrl(target, { replaceUrl: true });
   }
 }

@@ -1,0 +1,23 @@
+{
+  "name": "hotel-descanso-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Opaque-box 4-tier E2E test suite for Hotel El Descanso Eterno (react/ + angular/)",
+  "scripts": {
+    "test": "playwright test",
+    "test:list": "playwright test --list",
+    "test:react": "playwright test --project=react",
+    "test:angular": "playwright test --project=angular",
+    "test:parity": "playwright test --project=parity",
+    "test:static": "playwright test --project=static",
+    "test:headed": "playwright test --headed",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report playwright-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

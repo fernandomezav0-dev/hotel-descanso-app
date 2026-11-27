@@ -1,1 +1,8 @@
+@if (auth.authLoading() && !auth.layoutMounted()) {
+  <div class="surface-pure flex min-h-screen flex-col">
+    <main class="flex-1">
+      <app-page-skeleton />
+    </main>
+  </div>
+}
 <router-outlet />

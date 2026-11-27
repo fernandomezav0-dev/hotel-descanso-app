@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   NavigationCancel,
@@ -58,7 +58,7 @@ import { ThemeService } from '../../services/theme.service';
   styleUrl: './main-layout.css',
   templateUrl: './main-layout.html',
 })
-export class MainLayout implements OnInit {
+export class MainLayout implements OnInit, OnDestroy {
   readonly menuOpen = signal(false);
   readonly routeLoading = signal(false);
   readonly loggingOut = signal(false);
@@ -87,7 +87,12 @@ export class MainLayout implements OnInit {
   }
 
   ngOnInit(): void {
+    this.auth.setLayoutMounted(true);
     void this.auth.ensureHydrated();
+  }
+
+  ngOnDestroy(): void {
+    this.auth.setLayoutMounted(false);
   }
 
   toggleTheme(): void {
@@ -99,9 +104,13 @@ export class MainLayout implements OnInit {
     this.loggingOut.set(true);
     this.menuOpen.set(false);
     try {
-      await this.auth.logout();
+      try {
+        await this.auth.logout();
+      } catch {
+        /* Always clear private state and redirect even if logout fails */
+      }
       this.store.clearPrivateState();
-      await this.router.navigate(['/']);
+      await this.router.navigate(['/'], { replaceUrl: true });
     } finally {
       this.loggingOut.set(false);
     }

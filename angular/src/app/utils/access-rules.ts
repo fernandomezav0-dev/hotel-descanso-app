@@ -35,3 +35,22 @@ export function evaluateAdminAccess(user: AccessUser | null, targetUrl: string):
   }
   return { allow: false, redirectTo: '/' };
 }
+
+const ADMIN_ROUTES = ['/admin', '/reservas', '/huespedes', '/habitaciones-admin'];
+
+export function resolveSafeRedirect(nextParam: string, role: 'guest' | 'admin'): string {
+  if (nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')) {
+    const nextPath = nextParam.split('?')[0].split('#')[0];
+    if (nextPath === '/ingresar' || nextPath.startsWith('/ingresar/')) {
+      return role === 'admin' ? '/admin' : '/mis-reservas';
+    }
+    const isAdminTarget = ADMIN_ROUTES.some(
+      prefix => nextPath === prefix || nextPath.startsWith(`${prefix}/`),
+    );
+    if (isAdminTarget && role !== 'admin') {
+      return '/mis-reservas';
+    }
+    return nextParam;
+  }
+  return role === 'admin' ? '/admin' : '/mis-reservas';
+}

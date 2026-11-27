@@ -593,7 +593,8 @@ html.dark {
     box-shadow: 0 0 0 3.5px rgba(77, 163, 255, 0.22);
   }
 
-  .field-readonly {
+  .field-readonly,
+  .field[readonly] {
     background-color: var(--surface-field-readonly);
   }
 
