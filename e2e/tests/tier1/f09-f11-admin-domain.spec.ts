@@ -63,9 +63,8 @@ test.describe('Tier 1 — F9: Admin Reservations & R1 Domain Engine', () => {
       const newBtn = page
         .getByRole('button', { name: /nueva reserva|crear reserva|agregar reserva/i })
         .first();
-      if ((await newBtn.count()) > 0) {
-        await newBtn.click();
-      }
+      await expect(newBtn).toBeVisible();
+      await newBtn.click();
 
       const formScope = page.getByRole('dialog').or(page.locator('form')).first();
       await expect(formScope).toBeVisible();
@@ -290,15 +289,41 @@ test.describe('Tier 1 — F10: Admin Guests Management', () => {
       await page.goto(ROUTES.adminGuests, { waitUntil: 'domcontentloaded' });
 
       const addBtn = page.getByRole('button', { name: /nuevo hu[eé]sped|agregar|registrar/i }).first();
-      if ((await addBtn.count()) > 0) await addBtn.click();
+      await expect(addBtn).toBeVisible();
+      await addBtn.click();
 
       const form = page.getByRole('dialog').or(page.locator('form')).first();
-      await form.locator('input[name="name"], input[name*="nombre" i]').first().fill(g.name);
-      await form.locator('input[name="paternal"], input[name*="patern" i]').first().fill(g.paternal);
-      await form.locator('input[name="maternal"], input[name*="matern" i]').first().fill(g.maternal);
-      await form.locator('input[name="dni"], input[name*="dni" i]').first().fill(g.dni);
-      await form.locator('input[name="phone"], input[name*="phone" i], input[type="tel"]').first().fill(g.phone);
-      await form.locator('input[name="email"], input[type="email"]').first().fill(g.email);
+      await expect(form).toBeVisible();
+      await form
+        .getByLabel(/nombres?/i)
+        .or(form.locator('#name, input[name="name"], input[name*="nombre" i]'))
+        .first()
+        .fill(g.name);
+      await form
+        .getByLabel(/apellido paterno|paterno/i)
+        .or(form.locator('#paternal, input[name="paternal"], input[name*="patern" i]'))
+        .first()
+        .fill(g.paternal);
+      await form
+        .getByLabel(/apellido materno|materno/i)
+        .or(form.locator('#maternal, input[name="maternal"], input[name*="matern" i]'))
+        .first()
+        .fill(g.maternal);
+      await form
+        .getByLabel(/dni|documento/i)
+        .or(form.locator('#dni, input[name="dni"], input[name*="dni" i]'))
+        .first()
+        .fill(g.dni);
+      await form
+        .getByLabel(/tel[eé]fono|celular/i)
+        .or(form.locator('#phone, input[name="phone"], input[name*="phone" i], input[type="tel"]'))
+        .first()
+        .fill(g.phone);
+      await form
+        .getByLabel(/correo|email/i)
+        .or(form.locator('#email, input[name="email"], input[type="email"]'))
+        .first()
+        .fill(g.email);
 
       const createResp = page.waitForResponse(
         (resp) => resp.url().includes('/api/admin/guests') && resp.request().method() === 'POST',
@@ -418,13 +443,18 @@ test.describe('Tier 1 — F10: Admin Guests Management', () => {
       });
       await expect(row).toBeVisible();
 
-      page.once('dialog', (d) => d.accept());
+      await row.getByRole('button', { name: /eliminar|borrar/i }).first().click();
+      const deleteDialog = page.getByRole('alertdialog');
+      await expect(deleteDialog).toBeVisible();
       const delResp = page.waitForResponse(
         (resp) =>
           resp.url().includes(`/api/admin/guests/${created.id}`) &&
           resp.request().method() === 'DELETE',
       );
-      await row.getByRole('button', { name: /eliminar|borrar/i }).first().click();
+      await deleteDialog
+        .getByRole('button', { name: /eliminar|confirmar/i })
+        .first()
+        .click();
       expect((await delResp).status()).toBe(200);
       await expect(page.locator('body')).not.toContainText(g.dni);
     } finally {

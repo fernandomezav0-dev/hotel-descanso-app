@@ -277,11 +277,9 @@ test.describe('Tier 1 — F15: Full React <-> Angular UI & API Parity', () => {
       await pageR.goto(ROUTES.adminDashboard, { waitUntil: 'domcontentloaded' });
       await pageA.goto(ROUTES.adminDashboard, { waitUntil: 'domcontentloaded' });
 
-      const textR = await pageR.locator('body').innerText();
-      const textA = await pageA.locator('body').innerText();
       for (const label of KPI_LABELS) {
-        expect(textR).toContain(label);
-        expect(textA).toContain(label);
+        await expect(pageR.locator('body')).toContainText(label);
+        await expect(pageA.locator('body')).toContainText(label);
       }
     } finally {
       await ctxR.close();

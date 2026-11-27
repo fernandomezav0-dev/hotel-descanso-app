@@ -157,13 +157,13 @@ test.describe('Tier 1 — F8: Admin Dashboard / KPIs', () => {
       await loginViaUi(page, identifier, password, { adminTab: true });
       await page.goto(ROUTES.adminDashboard, { waitUntil: 'domcontentloaded' });
 
-      const bodyText = await page.locator('body').innerText();
+      const body = page.locator('body');
       for (const label of KPI_LABELS) {
-        expect(bodyText).toContain(label);
+        await expect(body).toContainText(label);
       }
-      expect(bodyText).toContain(String(metrics.activeReservations));
-      expect(bodyText).toContain(String(metrics.availableRooms));
-      expect(bodyText).toContain(String(metrics.totalGuests));
+      await expect(body).toContainText(String(metrics.activeReservations));
+      await expect(body).toContainText(String(metrics.availableRooms));
+      await expect(body).toContainText(String(metrics.totalGuests));
     } finally {
       await admin.dispose();
     }

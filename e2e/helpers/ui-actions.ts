@@ -24,25 +24,45 @@ export async function getNavbarLinksText(page: Page): Promise<string[]> {
 }
 
 export async function findThemeToggle(page: Page): Promise<Locator> {
-  const toggle = page
-    .locator('header, nav')
-    .first()
+  const nav = page.locator('header, nav').first();
+  const toggle = nav
     .locator('button')
     .filter({ hasText: /tema|oscuro|claro|dark|light|modo/i })
     .or(
-      page
-        .locator('header, nav')
-        .first()
-        .locator('button[aria-label*="tema" i], button[aria-label*="oscuro" i], button[aria-label*="claro" i], button[aria-label*="modo" i], button[title*="tema" i], button[title*="oscuro" i], button[title*="claro" i], button[title*="modo" i]'),
+      nav.locator(
+        'button[aria-label*="tema" i], button[aria-label*="oscuro" i], button[aria-label*="claro" i], button[aria-label*="modo" i], button[title*="tema" i], button[title*="oscuro" i], button[title*="claro" i], button[title*="modo" i]',
+      ),
     )
+    .filter({ visible: true })
     .first();
   await expect(toggle).toBeVisible();
   return toggle;
 }
 
+async function waitForThemeTransition(page: Page): Promise<void> {
+  await page.waitForTimeout(220);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          document
+            .getAnimations()
+            .filter(
+              (anim) =>
+                anim.playState === 'running' &&
+                anim.effect?.getTiming().iterations !== Infinity,
+            ).length,
+        ),
+      { timeout: 3000 },
+    )
+    .toBe(0)
+    .catch(() => undefined);
+}
+
 export async function toggleDarkMode(page: Page): Promise<boolean> {
   const toggle = await findThemeToggle(page);
   await toggle.click();
+  await waitForThemeTransition(page);
   return await page.evaluate(() => document.documentElement.classList.contains('dark'));
 }
 

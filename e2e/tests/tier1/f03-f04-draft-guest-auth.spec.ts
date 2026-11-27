@@ -398,12 +398,18 @@ test.describe('Tier 1 — F4: Guest Registration, Login & My Reservations', () =
       const card = await findEntityContainer(page, note, {
         buttonName: /anular|cancelar/i,
       });
+      await card.getByRole('button', { name: /anular|cancelar/i }).first().click();
+      const cancelDialog = page.getByRole('alertdialog');
+      await expect(cancelDialog).toBeVisible();
       const cancelResponse = page.waitForResponse(
         (resp) =>
           resp.url().includes(`/api/my/reservations/${resv.body!.reservation.id}/cancel`) &&
           resp.request().method() === 'PATCH',
       );
-      await card.getByRole('button', { name: /anular|cancelar/i }).first().click();
+      await cancelDialog
+        .getByRole('button', { name: /confirmar anulaci[oó]n|confirmar/i })
+        .first()
+        .click();
       const resp = await cancelResponse;
       expect(resp.status()).toBe(200);
 

@@ -99,13 +99,16 @@ test.describe('Tier 1 — F5: Dark Mode Toggle & Full Contrast Parity', () => {
       await assertDarkModeContrast(page);
 
       await page.goto(ROUTES.about, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('h1').first()).toBeVisible();
       await assertDarkModeContrast(page);
 
       await page.goto(ROUTES.auth, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('form').first()).toBeVisible();
       await assertDarkModeContrast(page);
 
       await loginViaUi(page, guest.email, guest.password, { navigateIfNeeded: false });
       await page.goto(ROUTES.myReservations, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('h1').first()).toBeVisible();
       await assertDarkModeContrast(page);
     } finally {
       await cleanup.cleanup(admin);
@@ -149,7 +152,7 @@ test.describe('Tier 1 — F5: Dark Mode Toggle & Full Contrast Parity', () => {
       await loginViaUi(page, identifier, password, { adminTab: true });
       await ensureDarkMode(page, true);
       await page.goto(ROUTES.adminReservations, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('table, main').first()).toBeVisible();
+      await expect(page.locator('table').first()).toBeVisible();
       await assertDarkModeContrast(page);
     } finally {
       await anon.dispose();
