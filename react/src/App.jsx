@@ -1,49 +1,110 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
+import { PageSkeleton } from './components/Skeletons'
 import { HotelProvider } from './context/HotelContext'
+import { ThemeProvider } from './context/ThemeContext'
 import { useHotel } from './context/useHotel'
 
 const Home = lazy(() => import('./pages/Home'))
+const About = lazy(() => import('./pages/About'))
+const Auth = lazy(() => import('./pages/Auth'))
+const MyReservations = lazy(() => import('./pages/MyReservations'))
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const Reservations = lazy(() => import('./pages/Reservations'))
 const Guests = lazy(() => import('./pages/Guests'))
-const About = lazy(() => import('./pages/About'))
-const AdminLogin = lazy(() => import('./pages/AdminLogin'))
 const RoomsAdmin = lazy(() => import('./pages/RoomsAdmin'))
 
-function RequireAdmin({ children }) {
-  const { authenticated } = useHotel()
+function RequireAuth({ children }) {
+  const { authenticated, authLoading } = useHotel()
   const location = useLocation()
-  const from = `${location.pathname}${location.search}`
-  return authenticated ? children : <Navigate to="/ingresar" replace state={{ from }} />
+
+  if (authLoading) return <PageSkeleton />
+  if (!authenticated) {
+    const next = encodeURIComponent(`${location.pathname}${location.search}`)
+    return <Navigate to={`/ingresar?next=${next}`} replace />
+  }
+  return children
 }
 
-function RouteFallback() {
+function RequireAdmin({ children }) {
+  const { authenticated, isAdmin, authLoading } = useHotel()
+  const location = useLocation()
+
+  if (authLoading) return <PageSkeleton />
+  if (!authenticated) {
+    const next = encodeURIComponent(`${location.pathname}${location.search}`)
+    return <Navigate to={`/ingresar?next=${next}`} replace />
+  }
+  if (!isAdmin) {
+    return <Navigate to="/" replace />
+  }
+  return children
+}
+
+export function AppRoutes() {
   return (
-    <div className="container-hotel py-16 text-center text-sm text-[#53605b]" role="status">
-      Cargando vista...
-    </div>
+    <Suspense fallback={<PageSkeleton />}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="nosotros" element={<About />} />
+          <Route path="ingresar" element={<Auth />} />
+          <Route
+            path="mis-reservas"
+            element={
+              <RequireAuth>
+                <MyReservations />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="admin"
+            element={
+              <RequireAdmin>
+                <AdminDashboard />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="reservas"
+            element={
+              <RequireAdmin>
+                <Reservations />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="huespedes"
+            element={
+              <RequireAdmin>
+                <Guests />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="habitaciones-admin"
+            element={
+              <RequireAdmin>
+                <RoomsAdmin />
+              </RequireAdmin>
+            }
+          />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   )
 }
 
 export default function App() {
   return (
-    <HotelProvider>
-      <BrowserRouter>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route index element={<Home />} />
-              <Route path="reservas" element={<RequireAdmin><Reservations /></RequireAdmin>} />
-              <Route path="huespedes" element={<RequireAdmin><Guests /></RequireAdmin>} />
-              <Route path="nosotros" element={<About />} />
-              <Route path="ingresar" element={<AdminLogin />} />
-              <Route path="habitaciones-admin" element={<RequireAdmin><RoomsAdmin /></RequireAdmin>} />
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
-    </HotelProvider>
+    <ThemeProvider>
+      <HotelProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </HotelProvider>
+    </ThemeProvider>
   )
 }
