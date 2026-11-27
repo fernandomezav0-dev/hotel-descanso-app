@@ -346,4 +346,75 @@ describe('HTTP API Handlers Integration', () => {
     })
     expect(modifiedPastEntry.status).toBe(400)
   })
+
+  it('supports partial PUT updates for rooms, guests, and reservations while rejecting invalid explicit values', async () => {
+    const login = await callApi('POST', '/api/auth/login', {
+      body: { identifier: 'admin', password: process.env.DEV_ADMIN_PASSWORD || 'admin123' },
+    })
+    expect(login.status).toBe(200)
+    const adminCookie = getCookiePair(login.cookies)
+
+    // Partial room PUT (price + description only)
+    const roomPut = await callApi('PUT', '/api/admin/rooms/3', {
+      cookie: adminCookie,
+      body: { price: 275, description: 'Actualización parcial' },
+    })
+    expect(roomPut.status).toBe(200)
+    expect(roomPut.json.room.number).toBe('305')
+    expect(roomPut.json.room.price).toBe(275)
+    expect(roomPut.json.room.description).toBe('Actualización parcial')
+
+    // Partial room PUT to Mantenimiento on idle room #3 succeeds
+    const roomMaint = await callApi('PUT', '/api/admin/rooms/3', {
+      cookie: adminCookie,
+      body: { status: 'Mantenimiento' },
+    })
+    expect(roomMaint.status).toBe(200)
+    expect(roomMaint.json.room.status).toBe('Mantenimiento')
+    expect(roomMaint.json.room.available).toBe(false)
+
+    // Explicit invalid room field still rejected 400
+    const badRoomPut = await callApi('PUT', '/api/admin/rooms/3', {
+      cookie: adminCookie,
+      body: { price: null },
+    })
+    expect(badRoomPut.status).toBe(400)
+
+    // Partial guest PUT (name only) preserves DNI/email and updates linked reservation guestName
+    const guestPut = await callApi('PUT', '/api/admin/guests/1', {
+      cookie: adminCookie,
+      body: { name: 'Mariana' },
+    })
+    expect(guestPut.status).toBe(200)
+    expect(guestPut.json.guest.name).toBe('Mariana')
+    expect(guestPut.json.guest.dni).toBe('72451238')
+
+    // Explicit empty guest name still rejected 400
+    const badGuestPut = await callApi('PUT', '/api/admin/guests/1', {
+      cookie: adminCookie,
+      body: { name: '' },
+    })
+    expect(badGuestPut.status).toBe(400)
+
+    // Partial reservation PUT (status: 'Completada' only) completes reservation #2 and syncs room 2 & guest 2
+    const resvPut = await callApi('PUT', '/api/admin/reservations/2', {
+      cookie: adminCookie,
+      body: { status: 'Completada' },
+    })
+    expect(resvPut.status).toBe(200)
+    expect(resvPut.json.reservation.status).toBe('Completada')
+    expect(resvPut.json.reservation.roomId).toBe(2)
+
+    const roomsAfter = await callApi('GET', '/api/admin/rooms', { cookie: adminCookie })
+    expect(roomsAfter.json.rooms.find((r) => r.id === 2)?.status).toBe('Disponible')
+    const guestsAfter = await callApi('GET', '/api/admin/guests', { cookie: adminCookie })
+    expect(guestsAfter.json.guests.find((g) => g.id === 2)?.status).toBe('Activo')
+
+    // Explicit null roomId in reservation PUT still rejected 400
+    const badResvPut = await callApi('PUT', '/api/admin/reservations/1', {
+      cookie: adminCookie,
+      body: { roomId: null },
+    })
+    expect(badResvPut.status).toBe(400)
+  })
 })

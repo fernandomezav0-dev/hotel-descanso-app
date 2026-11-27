@@ -274,4 +274,99 @@ describe('R1 Domain Engine', () => {
       confirmedRevenue: 740,
     })
   })
+
+  it('supports partial updates using existing records while rejecting explicit invalid or empty values', () => {
+    const today = '2026-11-27'
+    const seed = buildSeedData(today)
+
+    // Partial room update preserves omitted fields
+    const partialRoom = validateRoomInput(
+      { price: 245, description: 'Renovada' },
+      { existingReservations: seed.reservations, existingRoom: seed.rooms[0] },
+    )
+    expect(partialRoom.number).toBe('101')
+    expect(partialRoom.type).toBe('Simple')
+    expect(partialRoom.price).toBe(245)
+    expect(partialRoom.description).toBe('Renovada')
+
+    // Explicit null or empty room fields still rejected
+    expect(() =>
+      validateRoomInput({ number: '' }, { existingRoom: seed.rooms[0] }),
+    ).toThrowError(DomainError)
+    expect(() =>
+      validateRoomInput({ number: null }, { existingRoom: seed.rooms[0] }),
+    ).toThrowError(DomainError)
+    expect(() =>
+      validateRoomInput({ price: null }, { existingRoom: seed.rooms[0] }),
+    ).toThrowError(DomainError)
+    expect(() =>
+      validateRoomInput({ status: '' }, { existingRoom: seed.rooms[0] }),
+    ).toThrowError(DomainError)
+
+    // Partial guest update preserves omitted fields
+    const partialGuest = validateGuestInput(
+      { name: 'Mariana' },
+      { existingGuest: seed.guests[0] },
+    )
+    expect(partialGuest.name).toBe('Mariana')
+    expect(partialGuest.paternal).toBe('Gutiérrez')
+    expect(partialGuest.dni).toBe('72451238')
+    expect(partialGuest.email).toBe('maria@correo.com')
+
+    // Explicit invalid/empty guest fields still rejected
+    expect(() =>
+      validateGuestInput({ name: '' }, { existingGuest: seed.guests[0] }),
+    ).toThrowError(DomainError)
+    expect(() =>
+      validateGuestInput({ dni: null }, { existingGuest: seed.guests[0] }),
+    ).toThrowError(DomainError)
+    expect(() =>
+      validateGuestInput({ email: 'not-an-email' }, { existingGuest: seed.guests[0] }),
+    ).toThrowError(DomainError)
+
+    // Partial reservation update preserves guestId, roomId, entry, exit
+    const partialResv = validateReservationInput(
+      { status: 'Completada' },
+      {
+        rooms: seed.rooms,
+        guests: seed.guests,
+        reservations: seed.reservations,
+        today,
+        existing: seed.reservations[1],
+        excludeId: seed.reservations[1].id,
+      },
+    )
+    expect(partialResv.guestId).toBe(2)
+    expect(partialResv.roomId).toBe(2)
+    expect(partialResv.entry).toBe(today)
+    expect(partialResv.status).toBe('Completada')
+
+    // Explicit invalid/null reservation fields still rejected
+    expect(() =>
+      validateReservationInput(
+        { roomId: null, status: 'Confirmada' },
+        {
+          rooms: seed.rooms,
+          guests: seed.guests,
+          reservations: seed.reservations,
+          today,
+          existing: seed.reservations[0],
+          excludeId: 1,
+        },
+      ),
+    ).toThrowError(DomainError)
+    expect(() =>
+      validateReservationInput(
+        { entry: '' },
+        {
+          rooms: seed.rooms,
+          guests: seed.guests,
+          reservations: seed.reservations,
+          today,
+          existing: seed.reservations[0],
+          excludeId: 1,
+        },
+      ),
+    ).toThrowError(DomainError)
+  })
 })

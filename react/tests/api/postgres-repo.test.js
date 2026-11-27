@@ -368,4 +368,163 @@ describe('PostgreSQL Repository Contract', () => {
     expect(queries.some((q) => q.sql === 'UPDATE guests SET status = $2 WHERE id = $1')).toBe(true)
     expect(queries.some((q) => q.sql === 'UPDATE rooms SET status = $2, available = $3 WHERE id = $1')).toBe(true)
   })
+
+  it('supports partial PUT updateRoom, updateGuest, and updateReservation in Postgres mode', async () => {
+    const today = todayUtc()
+    const seed = buildSeedData(today)
+    const state = {
+      rooms: seed.rooms.map((r) => ({ ...r })),
+      guests: seed.guests.map((g) => ({ ...g })),
+      reservations: seed.reservations.map((r) => ({ ...r })),
+    }
+    let rolledBack = false
+
+    const mockClient = {
+      async query(sql, params = []) {
+        const normalized = sql.replace(/\s+/g, ' ').trim()
+        if (normalized === 'ROLLBACK') rolledBack = true
+        if (normalized.startsWith('SELECT COUNT(*)::int AS count FROM rooms')) {
+          return { rows: [{ count: state.rooms.length }] }
+        }
+        if (normalized.includes('FROM reservations r WHERE r.id = $1 FOR UPDATE')) {
+          const found = state.reservations.find((r) => r.id === Number(params[0]))
+          return { rows: found ? [{ ...found }] : [] }
+        }
+        if (normalized.includes('FROM reservations r WHERE r.room_id = $1 AND r.status NOT IN')) {
+          return {
+            rows: state.reservations.filter(
+              (r) =>
+                r.roomId === Number(params[0]) &&
+                r.status !== 'Anulada' &&
+                r.status !== 'Completada',
+            ),
+          }
+        }
+        if (normalized.includes('FROM reservations r WHERE r.room_id = $1 FOR UPDATE')) {
+          return { rows: state.reservations.filter((r) => r.roomId === Number(params[0])) }
+        }
+        if (normalized.startsWith('SELECT * FROM rooms WHERE id = $1')) {
+          const r = state.rooms.find((item) => item.id === Number(params[0]))
+          return { rows: r ? [{ ...r }] : [] }
+        }
+        if (normalized.startsWith('SELECT * FROM rooms WHERE id = ANY($1::int[])')) {
+          const ids = params[0] || []
+          return { rows: state.rooms.filter((r) => ids.includes(r.id)).map((r) => ({ ...r })) }
+        }
+        if (normalized.startsWith('SELECT * FROM guests WHERE id = $1')) {
+          const g = state.guests.find((item) => item.id === Number(params[0]))
+          return { rows: g ? [{ ...g }] : [] }
+        }
+        if (normalized.startsWith('SELECT * FROM guests WHERE id = ANY($1::int[])')) {
+          const ids = params[0] || []
+          return { rows: state.guests.filter((g) => ids.includes(g.id)).map((g) => ({ ...g })) }
+        }
+        if (normalized.startsWith('SELECT id, number, type FROM rooms WHERE id = ANY($1::int[])')) {
+          const ids = params[0] || []
+          return {
+            rows: state.rooms
+              .filter((r) => ids.includes(r.id))
+              .map((r) => ({ id: r.id, number: r.number, type: r.type })),
+          }
+        }
+        if (normalized.startsWith('SELECT id, name, paternal FROM guests WHERE id = ANY($1::int[])')) {
+          const ids = params[0] || []
+          return {
+            rows: state.guests
+              .filter((g) => ids.includes(g.id))
+              .map((g) => ({ id: g.id, name: g.name, paternal: g.paternal })),
+          }
+        }
+        if (normalized.startsWith('UPDATE rooms SET number = $2')) {
+          const [id, number, type, price, capacity, status, available, description, amenitiesJson, image] = params
+          state.rooms = state.rooms.map((r) =>
+            r.id === Number(id)
+              ? { ...r, number, type, price, capacity, status, available, description, amenities: JSON.parse(amenitiesJson), image }
+              : r,
+          )
+          const updated = state.rooms.find((r) => r.id === Number(id))
+          return { rows: updated ? [{ ...updated }] : [] }
+        }
+        if (normalized.startsWith('UPDATE guests SET name = $2')) {
+          const [id, name, paternal, maternal, dni, phone, email, status] = params
+          state.guests = state.guests.map((g) =>
+            g.id === Number(id) ? { ...g, name, paternal, maternal, dni, phone, email, status } : g,
+          )
+          const updated = state.guests.find((g) => g.id === Number(id))
+          return { rows: updated ? [{ ...updated }] : [] }
+        }
+        if (normalized.startsWith('UPDATE reservations SET guest_id = $2')) {
+          const [id, guestId, roomId, entry, exit, nights, price, total, status, observations, cancelReason] = params
+          state.reservations = state.reservations.map((r) =>
+            r.id === Number(id)
+              ? { ...r, guestId, roomId, entry, exit, nights, price, total, status, observations, cancelReason }
+              : r,
+          )
+          const updated = state.reservations.find((r) => r.id === Number(id))
+          return { rows: updated ? [{ ...updated }] : [] }
+        }
+        if (normalized.includes("WHERE (room_id = ANY($1::int[]) OR guest_id = ANY($2::int[])) AND status IN ('En curso', 'Confirmada')")) {
+          const roomIds = params[0] || []
+          const guestIds = params[1] || []
+          return {
+            rows: state.reservations.filter(
+              (r) =>
+                (roomIds.includes(r.roomId) || guestIds.includes(r.guestId)) &&
+                (r.status === 'En curso' || r.status === 'Confirmada'),
+            ),
+          }
+        }
+        if (normalized.startsWith('SELECT id, status FROM rooms WHERE id = ANY($1::int[])')) {
+          const ids = params[0] || []
+          return { rows: state.rooms.filter((r) => ids.includes(r.id)).map((r) => ({ id: r.id, status: r.status })) }
+        }
+        if (normalized === 'UPDATE rooms SET status = $2, available = $3 WHERE id = $1') {
+          const [id, status, available] = params
+          state.rooms = state.rooms.map((r) => (r.id === Number(id) ? { ...r, status, available } : r))
+          return { rows: [] }
+        }
+        if (normalized === 'UPDATE guests SET status = $2 WHERE id = $1') {
+          const [id, status] = params
+          state.guests = state.guests.map((g) => (g.id === Number(id) ? { ...g, status } : g))
+          return { rows: [] }
+        }
+        return { rows: [] }
+      },
+      release() {},
+    }
+
+    const pool = {
+      async connect() {
+        return mockClient
+      },
+      async query(sql, params = []) {
+        return mockClient.query(sql, params)
+      },
+    }
+
+    const repo = createPostgresRepo('postgresql://user:pass@ep-cool.neon.tech/neondb', {
+      pool,
+      skipCache: true,
+    })
+
+    const partialRoom = await repo.updateRoom(3, { price: 260 }, { today })
+    expect(partialRoom.number).toBe('305')
+    expect(partialRoom.price).toBe(260)
+
+    const partialGuest = await repo.updateGuest(1, { name: 'Mariana' }, { today })
+    expect(partialGuest.name).toBe('Mariana')
+    expect(partialGuest.dni).toBe('72451238')
+
+    const partialResv = await repo.updateReservation(2, { status: 'Completada' }, { today })
+    expect(partialResv.status).toBe('Completada')
+    expect(partialResv.roomId).toBe(2)
+    expect(partialResv.guestId).toBe(2)
+    expect(state.rooms.find((r) => r.id === 2)?.status).toBe('Disponible')
+    expect(state.guests.find((g) => g.id === 2)?.status).toBe('Activo')
+
+    await expect(
+      repo.updateReservation(1, { roomId: null }, { today }),
+    ).rejects.toThrowError(/entero positivo/)
+    expect(rolledBack).toBe(true)
+  })
 })

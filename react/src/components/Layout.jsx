@@ -92,7 +92,7 @@ export default function Layout() {
               onClick={() => setMenuOpen(false)}
             >
               <Building2 className="h-[18px] w-[18px] text-[var(--accent-blue)]" strokeWidth={1.9} />
-              <span>El Descanso Eterno</span>
+              <span>Hotel El Descanso Eterno</span>
             </NavLink>
 
             <div className="flex items-center gap-1.5 lg:hidden">

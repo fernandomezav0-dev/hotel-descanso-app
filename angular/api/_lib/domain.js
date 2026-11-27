@@ -83,17 +83,41 @@ function normalizeAmenities(input) {
 }
 
 export function validateRoomInput(payload, { existingReservations = [], existingRoom = null } = {}) {
-  const number = String(payload?.number ?? '').trim()
-  const type = String(payload?.type ?? '').trim()
-  const price = Number(payload?.price)
-  const capacity = payload?.capacity === undefined ? (existingRoom?.capacity ?? 2) : Number(payload.capacity)
-  const status = String(payload?.status ?? existingRoom?.status ?? 'Disponible').trim()
-  const description = String(payload?.description ?? existingRoom?.description ?? '').trim()
+  const number = String(
+    payload?.number === undefined ? (existingRoom?.number ?? '') : (payload.number ?? ''),
+  ).trim()
+  const type = String(
+    payload?.type === undefined ? (existingRoom?.type ?? '') : (payload.type ?? ''),
+  ).trim()
+  const rawPrice = payload?.price === undefined ? existingRoom?.price : payload.price
+  const price =
+    typeof rawPrice === 'boolean' || rawPrice === null || rawPrice === ''
+      ? NaN
+      : Number(rawPrice)
+  const rawCapacity =
+    payload?.capacity === undefined ? (existingRoom?.capacity ?? 2) : payload.capacity
+  const capacity =
+    typeof rawCapacity === 'boolean' || rawCapacity === null || rawCapacity === ''
+      ? NaN
+      : Number(rawCapacity)
+  const status = String(
+    payload?.status === undefined ? (existingRoom?.status ?? 'Disponible') : (payload.status ?? ''),
+  ).trim()
+  const description = String(
+    payload?.description === undefined
+      ? (existingRoom?.description ?? '')
+      : (payload.description ?? ''),
+  ).trim()
   const amenities =
     payload?.amenities !== undefined
       ? normalizeAmenities(payload.amenities)
       : (existingRoom?.amenities ?? [])
-  const image = String(payload?.image ?? existingRoom?.image ?? '/img/isidro1.jpg').trim() || '/img/isidro1.jpg'
+  const image =
+    String(
+      payload?.image === undefined
+        ? (existingRoom?.image ?? '/img/isidro1.jpg')
+        : (payload.image ?? ''),
+    ).trim() || '/img/isidro1.jpg'
 
   if (!number || number.length > 16) {
     throw new DomainError(400, 'El número de habitación es obligatorio (máximo 16 caracteres).')
@@ -137,13 +161,29 @@ export function validateRoomInput(payload, { existingReservations = [], existing
 }
 
 export function validateGuestInput(payload, { existingGuest = null } = {}) {
-  const name = String(payload?.name ?? '').trim()
-  const paternal = String(payload?.paternal ?? '').trim()
-  const maternal = String(payload?.maternal ?? '').trim()
-  const dni = String(payload?.dni ?? '').trim()
-  const phone = String(payload?.phone ?? '').trim()
-  const email = String(payload?.email ?? '').trim().toLowerCase()
-  const status = String(payload?.status ?? existingGuest?.status ?? 'Activo').trim()
+  const name = String(
+    payload?.name === undefined ? (existingGuest?.name ?? '') : (payload.name ?? ''),
+  ).trim()
+  const paternal = String(
+    payload?.paternal === undefined ? (existingGuest?.paternal ?? '') : (payload.paternal ?? ''),
+  ).trim()
+  const maternal = String(
+    payload?.maternal === undefined ? (existingGuest?.maternal ?? '') : (payload.maternal ?? ''),
+  ).trim()
+  const dni = String(
+    payload?.dni === undefined ? (existingGuest?.dni ?? '') : (payload.dni ?? ''),
+  ).trim()
+  const phone = String(
+    payload?.phone === undefined ? (existingGuest?.phone ?? '') : (payload.phone ?? ''),
+  ).trim()
+  const email = String(
+    payload?.email === undefined ? (existingGuest?.email ?? '') : (payload.email ?? ''),
+  )
+    .trim()
+    .toLowerCase()
+  const status = String(
+    payload?.status === undefined ? (existingGuest?.status ?? 'Activo') : (payload.status ?? ''),
+  ).trim()
 
   if (name.length < 3 || paternal.length < 3 || maternal.length < 3) {
     throw new DomainError(400, 'Nombre y apellidos deben tener al menos 3 caracteres.')
@@ -176,15 +216,37 @@ export function validateReservationInput(
   payload,
   { rooms = [], guests = [], reservations = [], today = todayUtc(), existing = null, excludeId = null } = {},
 ) {
-  const guestId = parsePositiveInt(payload?.guestId, 'guestId')
-  const roomId = parsePositiveInt(payload?.roomId, 'roomId')
-  const entry = String(payload?.entry ?? '').trim()
-  const exit = String(payload?.exit ?? '').trim()
-  const status = String(payload?.status ?? existing?.status ?? 'Confirmada').trim()
-  const observations = String(payload?.observations ?? existing?.observations ?? '').trim().slice(0, 1000)
+  const guestId = parsePositiveInt(
+    payload?.guestId === undefined && existing ? existing.guestId : payload?.guestId,
+    'guestId',
+  )
+  const roomId = parsePositiveInt(
+    payload?.roomId === undefined && existing ? existing.roomId : payload?.roomId,
+    'roomId',
+  )
+  const entry = String(
+    payload?.entry === undefined ? (existing?.entry ?? '') : (payload.entry ?? ''),
+  ).trim()
+  const exit = String(
+    payload?.exit === undefined ? (existing?.exit ?? '') : (payload.exit ?? ''),
+  ).trim()
+  const status = String(
+    payload?.status === undefined ? (existing?.status ?? 'Confirmada') : (payload.status ?? ''),
+  ).trim()
+  const observations = String(
+    payload?.observations === undefined ? (existing?.observations ?? '') : (payload.observations ?? ''),
+  )
+    .trim()
+    .slice(0, 1000)
   const cancelReason =
     status === 'Anulada'
-      ? String(payload?.cancelReason ?? existing?.cancelReason ?? '').trim().slice(0, 240)
+      ? String(
+          payload?.cancelReason === undefined
+            ? (existing?.cancelReason ?? '')
+            : (payload.cancelReason ?? ''),
+        )
+          .trim()
+          .slice(0, 240)
       : ''
 
   if (!RESERVATION_STATUSES.includes(status)) {

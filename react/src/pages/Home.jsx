@@ -485,7 +485,7 @@ export default function Home() {
             Pensado en cada detalle.
           </h2>
           <p className="mt-2 max-w-xl text-base text-[var(--ink-secondary)]">
-            Comodidades esenciales incluidas en todas las estadías sin cargos sorpresa.
+            Servicios y comodidades esenciales incluidas en todas las estadías sin cargos sorpresa.
           </p>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
             {services.map((service) => {

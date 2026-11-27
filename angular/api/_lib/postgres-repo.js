@@ -722,8 +722,6 @@ export function createPostgresRepo(connectionString, { pool: injectedPool = null
     async updateReservation(rawId, payload, { today = todayUtc() } = {}) {
       await ensureReady()
       const id = parsePositiveInt(rawId, 'reservationId')
-      const targetRoomId = parsePositiveInt(payload?.roomId, 'roomId')
-      const targetGuestId = parsePositiveInt(payload?.guestId, 'guestId')
 
       return withTransaction(pool, async (client) => {
         const curRes = await client.query(
@@ -734,6 +732,14 @@ export function createPostgresRepo(connectionString, { pool: injectedPool = null
           throw new DomainError(404, 'Reserva no encontrada.')
         }
         const existing = mapReservationRow(curRes.rows[0])
+        const targetRoomId =
+          payload?.roomId === undefined
+            ? existing.roomId
+            : parsePositiveInt(payload.roomId, 'roomId')
+        const targetGuestId =
+          payload?.guestId === undefined
+            ? existing.guestId
+            : parsePositiveInt(payload.guestId, 'guestId')
 
         const roomIds = [...new Set([existing.roomId, targetRoomId])].sort((a, b) => a - b)
         const guestIds = [...new Set([existing.guestId, targetGuestId])].sort((a, b) => a - b)
