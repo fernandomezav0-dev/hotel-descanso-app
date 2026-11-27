@@ -1,4 +1,10 @@
-import { effect, Injectable, signal } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { BookedRange, formatMoney } from '../utils/booking-helpers';
+import { extractApiError } from './auth.service';
+
+export { formatMoney };
 
 export interface Guest {
   id: number;
@@ -8,7 +14,7 @@ export interface Guest {
   dni: string;
   phone: string;
   email: string;
-  status: string;
+  status: 'Activo' | 'Hospedado' | string;
 }
 
 export interface Room {
@@ -16,186 +22,404 @@ export interface Room {
   number: string;
   type: string;
   price: number;
-  status: string;
+  capacity: number;
+  status: 'Disponible' | 'Ocupada' | 'Mantenimiento' | string;
   available: boolean;
   description: string;
   amenities: string[];
+  image?: string;
+  bookedRanges?: BookedRange[];
+  availableForRange?: boolean;
 }
+
+export type ReservationStatus = 'Pendiente' | 'Confirmada' | 'En curso' | 'Completada' | 'Anulada';
 
 export interface Reservation {
   id: number;
-  roomId?: number | null;
-  guest: string;
-  room: string;
+  guestId: number;
+  roomId: number;
+  guestName?: string;
+  guest?: string;
+  roomNumber?: string;
+  room?: string;
   type: string;
   entry: string;
   exit: string;
   nights: number;
-  total: number;
-  status: string;
   price: number;
+  total: number;
+  status: ReservationStatus | string;
   observations: string;
   cancelReason: string;
+  createdAt?: string;
 }
 
-const DATA_KEY = 'descanso-eterno-angular-netlify-v2';
-const SESSION_KEY = 'descanso-eterno-angular-netlify-admin-v2';
-
-const initialRooms: Room[] = [
-  { id: 1, number: '101', type: 'Simple', price: 120, status: 'Disponible', available: true, description: 'Habitación cómoda con cama individual, escritorio de trabajo y baño privado.', amenities: ['WiFi', 'Desayuno', 'TV'] },
-  { id: 2, number: '202', type: 'Doble', price: 190, status: 'Ocupada', available: false, description: 'Amplia habitación con cama doble, vista exterior a San Isidro y minibar.', amenities: ['WiFi', 'Desayuno', 'Minibar'] },
-  { id: 3, number: '305', type: 'Pet-friendly', price: 230, status: 'Disponible', available: true, description: 'Espacio diseñado para disfrutar la estadía junto a tu mascota con kit de bienvenida.', amenities: ['WiFi', 'Desayuno', 'Kit para mascota'] },
-];
-
-const initialGuests: Guest[] = [
-  { id: 1, name: 'María', paternal: 'Gutiérrez', maternal: 'López', dni: '72451238', phone: '987654321', email: 'maria@correo.com', status: 'Activo' },
-  { id: 2, name: 'Jorge', paternal: 'Ramírez', maternal: 'Soto', dni: '45127896', phone: '956123789', email: 'jorge@correo.com', status: 'Hospedado' },
-  { id: 3, name: 'Lucía', paternal: 'Torres', maternal: 'Vega', dni: '70894561', phone: '965478123', email: 'lucia@correo.com', status: 'Activo' },
-];
-
-const initialReservations: Reservation[] = [
-  { id: 1, guest: 'María Gutiérrez', room: '101', type: 'Simple', entry: '2026-09-05', exit: '2026-09-08', nights: 3, total: 360, status: 'Confirmada', price: 120, observations: 'Llegada a las 14:00', cancelReason: '' },
-  { id: 2, guest: 'Jorge Ramírez', room: '202', type: 'Doble', entry: '2026-09-12', exit: '2026-09-14', nights: 2, total: 380, status: 'Pendiente', price: 190, observations: 'Solicita almohada adicional', cancelReason: '' },
-  { id: 3, guest: 'Lucía Torres', room: '305', type: 'Pet-friendly', entry: '2026-08-20', exit: '2026-08-24', nights: 4, total: 920, status: 'Anulada', price: 230, observations: 'Viaja con mascota pequeña', cancelReason: 'Solicitud del huésped' },
-];
-
-function loadData() {
-  try {
-    const value = localStorage.getItem(DATA_KEY);
-    if (value) {
-      const parsed = JSON.parse(value);
-      return {
-        rooms: parsed.rooms ?? initialRooms,
-        guests: parsed.guests ?? initialGuests,
-        reservations: parsed.reservations ?? initialReservations,
-      };
-    }
-  } catch { /* fallback */ }
-  return { rooms: initialRooms, guests: initialGuests, reservations: initialReservations };
+export interface AdminMetrics {
+  activeReservations: number;
+  availableRooms: number;
+  totalGuests: number;
+  confirmedRevenue: number;
 }
 
-export function formatMoney(value: number): string {
-  return `S/ ${Number(value || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export interface AdminReservationPayload {
+  id?: number;
+  guestId: number;
+  roomId: number;
+  entry: string;
+  exit: string;
+  status: string;
+  observations: string;
+  cancelReason?: string;
+}
+
+export interface AdminRoomPayload {
+  id?: number;
+  number: string;
+  type: string;
+  price: number;
+  capacity: number;
+  status: string;
+  description: string;
+  amenities: string[];
+  image?: string;
+}
+
+export interface AdminGuestPayload {
+  id?: number;
+  name: string;
+  paternal: string;
+  maternal: string;
+  dni: string;
+  phone: string;
+  email: string;
+  status?: string;
 }
 
 @Injectable({ providedIn: 'root' })
 export class HotelStore {
-  private readonly initial = loadData();
-  readonly rooms = signal<Room[]>(this.initial.rooms);
-  readonly guests = signal<Guest[]>(this.initial.guests);
-  readonly reservations = signal<Reservation[]>(this.initial.reservations);
-  readonly authenticated = signal(this.readSession());
+  private readonly http = inject(HttpClient);
 
-  constructor() {
-    effect(() => {
-      try {
-        localStorage.setItem(
-          DATA_KEY,
-          JSON.stringify({ rooms: this.rooms(), guests: this.guests(), reservations: this.reservations() }),
-        );
-      } catch { /* ignore */ }
-    });
-    effect(() => {
-      try {
-        localStorage.setItem(SESSION_KEY, JSON.stringify(this.authenticated()));
-      } catch { /* ignore */ }
-    });
-  }
+  readonly rooms = signal<Room[]>([]);
+  readonly roomsLoading = signal(false);
 
-  private readSession() {
+  readonly myReservations = signal<Reservation[]>([]);
+  readonly myReservationsLoading = signal(false);
+
+  readonly adminMetrics = signal<AdminMetrics | null>(null);
+  readonly adminMetricsLoading = signal(false);
+
+  readonly adminRooms = signal<Room[]>([]);
+  readonly adminRoomsLoading = signal(false);
+
+  readonly guests = signal<Guest[]>([]);
+  readonly guestsLoading = signal(false);
+
+  readonly reservations = signal<Reservation[]>([]);
+  readonly reservationsLoading = signal(false);
+
+  async loadPublicRooms(range?: { entry?: string; exit?: string }): Promise<Room[]> {
+    this.roomsLoading.set(true);
     try {
-      return JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'false') === true;
-    } catch {
-      return false;
+      let params = new HttpParams();
+      if (range?.entry && range?.exit) {
+        params = params.set('entry', range.entry).set('exit', range.exit);
+      }
+      const res = await firstValueFrom(
+        this.http.get<{ rooms: Room[] }>('/api/rooms', { params, withCredentials: true }),
+      );
+      const list = Array.isArray(res?.rooms) ? res.rooms : [];
+      this.rooms.set(list);
+      return list;
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudieron cargar las habitaciones.'));
+    } finally {
+      this.roomsLoading.set(false);
     }
   }
 
-  async login(username: string, password: string): Promise<boolean> {
-    if (username !== 'admin' || password !== 'admin123') return false;
-    this.authenticated.set(true);
-    return true;
+  async loadMyReservations(): Promise<Reservation[]> {
+    this.myReservationsLoading.set(true);
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{ reservations: Reservation[] }>('/api/my/reservations', {
+          withCredentials: true,
+        }),
+      );
+      const list = Array.isArray(res?.reservations) ? res.reservations : [];
+      this.myReservations.set(list);
+      return list;
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudieron cargar tus reservas.'));
+    } finally {
+      this.myReservationsLoading.set(false);
+    }
   }
 
-  logout() {
-    this.authenticated.set(false);
+  async createMyReservation(payload: {
+    roomId: number;
+    entry: string;
+    exit: string;
+    observations?: string;
+  }): Promise<{ reservation: Reservation; message: string }> {
+    try {
+      const res = await firstValueFrom(
+        this.http.post<{ reservation: Reservation; message?: string }>(
+          '/api/my/reservations',
+          {
+            roomId: Number(payload.roomId),
+            entry: payload.entry,
+            exit: payload.exit,
+            observations: (payload.observations ?? '').trim(),
+          },
+          { withCredentials: true },
+        ),
+      );
+      const reservation = res.reservation;
+      this.myReservations.update(list => [reservation, ...list]);
+      return {
+        reservation,
+        message: res.message || `Reserva #${reservation.id} confirmada correctamente.`,
+      };
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudo confirmar la reserva.'));
+    }
   }
 
-  async saveGuest(guest: Omit<Guest, 'id' | 'status'> & { id?: number; status?: string }): Promise<string> {
-    if (this.guests().some(item => item.dni === guest.dni && item.id !== guest.id)) {
-      throw new Error('Ya existe un huésped registrado con ese DNI.');
+  async cancelMyReservation(
+    id: number,
+    reason = '',
+  ): Promise<{ reservation: Reservation; message: string }> {
+    try {
+      const res = await firstValueFrom(
+        this.http.patch<{ reservation: Reservation; message?: string }>(
+          `/api/my/reservations/${id}/cancel`,
+          { reason },
+          { withCredentials: true },
+        ),
+      );
+      const updated = res.reservation;
+      this.myReservations.update(list => list.map(item => (item.id === id ? updated : item)));
+      this.reservations.update(list => list.map(item => (item.id === id ? updated : item)));
+      return {
+        reservation: updated,
+        message: res.message || 'La reserva fue anulada.',
+      };
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudo anular la reserva.'));
     }
-    if (guest.id) {
-      this.guests.update(list => list.map(item => (item.id === guest.id ? { ...item, ...guest } : item)));
-      return 'Los datos del huésped se actualizaron correctamente.';
-    }
-    this.guests.update(list => [...list, { ...guest, id: this.nextId(list), status: guest.status || 'Activo' }]);
-    return 'Huésped registrado correctamente.';
   }
 
-  async deleteGuest(id: number): Promise<string> {
-    const target = this.guests().find(item => item.id === id);
-    if (
-      target &&
-      this.reservations().some(
-        r => r.guest === `${target.name} ${target.paternal}` && (r.status === 'Confirmada' || r.status === 'Pendiente'),
-      )
-    ) {
-      throw new Error('No se puede eliminar: el huésped tiene reservas activas.');
+  async loadAdminMetrics(): Promise<AdminMetrics> {
+    this.adminMetricsLoading.set(true);
+    try {
+      const metrics = await firstValueFrom(
+        this.http.get<AdminMetrics>('/api/admin/metrics', { withCredentials: true }),
+      );
+      this.adminMetrics.set(metrics);
+      return metrics;
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudieron cargar las métricas administrativas.'));
+    } finally {
+      this.adminMetricsLoading.set(false);
     }
-    this.guests.update(list => list.filter(item => item.id !== id));
-    return 'Huésped eliminado correctamente.';
   }
 
-  async saveRoom(room: Omit<Room, 'id'> & { id?: number }): Promise<string> {
-    if (this.rooms().some(item => item.number === room.number && item.id !== room.id)) {
-      throw new Error('Ya existe una habitación con ese número.');
+  async loadAdminRooms(): Promise<Room[]> {
+    this.adminRoomsLoading.set(true);
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{ rooms: Room[] }>('/api/admin/rooms', { withCredentials: true }),
+      );
+      const list = Array.isArray(res?.rooms) ? res.rooms : [];
+      this.adminRooms.set(list);
+      return list;
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudieron cargar las habitaciones.'));
+    } finally {
+      this.adminRoomsLoading.set(false);
     }
-    if (room.id) {
-      this.rooms.update(list => list.map(item => (item.id === room.id ? { ...item, ...room } : item)));
-      return 'Habitación actualizada correctamente.';
+  }
+
+  async saveRoom(payload: AdminRoomPayload): Promise<string> {
+    try {
+      const body = {
+        number: payload.number.trim(),
+        type: payload.type,
+        price: Number(payload.price),
+        capacity: Number(payload.capacity || 2),
+        status: payload.status || 'Disponible',
+        description: payload.description ?? '',
+        amenities: payload.amenities ?? [],
+        image: payload.image,
+      };
+      const res = payload.id
+        ? await firstValueFrom(
+            this.http.put<{ room: Room; message?: string }>(
+              `/api/admin/rooms/${payload.id}`,
+              body,
+              { withCredentials: true },
+            ),
+          )
+        : await firstValueFrom(
+            this.http.post<{ room: Room; message?: string }>('/api/admin/rooms', body, {
+              withCredentials: true,
+            }),
+          );
+      await this.loadAdminRooms();
+      return (
+        res.message ||
+        (payload.id ? 'Habitación actualizada correctamente.' : 'Habitación registrada correctamente.')
+      );
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudo guardar la habitación.'));
     }
-    this.rooms.update(list => [...list, { ...room, id: this.nextId(list) }]);
-    return 'Habitación registrada correctamente.';
   }
 
   async deleteRoom(id: number): Promise<string> {
-    const target = this.rooms().find(item => item.id === id);
-    if (
-      target &&
-      this.reservations().some(
-        r => r.room === target.number && (r.status === 'Confirmada' || r.status === 'Pendiente'),
-      )
-    ) {
-      throw new Error('No se puede eliminar: la habitación tiene reservas activas.');
+    try {
+      const res = await firstValueFrom(
+        this.http.delete<{ ok: boolean; message?: string }>(`/api/admin/rooms/${id}`, {
+          withCredentials: true,
+        }),
+      );
+      this.adminRooms.update(list => list.filter(item => item.id !== id));
+      return res.message || 'Habitación eliminada correctamente.';
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudo eliminar la habitación.'));
     }
-    this.rooms.update(list => list.filter(item => item.id !== id));
-    return 'Habitación eliminada correctamente.';
   }
 
-  async saveReservation(
-    reservation: Omit<Reservation, 'id' | 'cancelReason'> & { id?: number; cancelReason?: string },
-  ): Promise<string> {
-    if (reservation.id) {
-      this.reservations.update(list =>
-        list.map(item => (item.id === reservation.id ? { ...item, ...reservation } : item)),
+  async loadAdminGuests(): Promise<Guest[]> {
+    this.guestsLoading.set(true);
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{ guests: Guest[] }>('/api/admin/guests', { withCredentials: true }),
       );
-      return 'Reserva actualizada correctamente.';
+      const list = Array.isArray(res?.guests) ? res.guests : [];
+      this.guests.set(list);
+      return list;
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudieron cargar los huéspedes.'));
+    } finally {
+      this.guestsLoading.set(false);
     }
-    this.reservations.update(list => [
-      ...list,
-      { ...reservation, id: this.nextId(list), cancelReason: '' },
-    ]);
-    return 'Reserva registrada correctamente.';
+  }
+
+  async saveGuest(payload: AdminGuestPayload): Promise<string> {
+    try {
+      const body = {
+        name: payload.name.trim(),
+        paternal: payload.paternal.trim(),
+        maternal: payload.maternal.trim(),
+        dni: payload.dni.trim(),
+        phone: payload.phone.trim(),
+        email: payload.email.trim(),
+        status: payload.status || 'Activo',
+      };
+      const res = payload.id
+        ? await firstValueFrom(
+            this.http.put<{ guest: Guest; message?: string }>(
+              `/api/admin/guests/${payload.id}`,
+              body,
+              { withCredentials: true },
+            ),
+          )
+        : await firstValueFrom(
+            this.http.post<{ guest: Guest; message?: string }>('/api/admin/guests', body, {
+              withCredentials: true,
+            }),
+          );
+      await this.loadAdminGuests();
+      return (
+        res.message ||
+        (payload.id
+          ? 'Los datos del huésped se actualizaron correctamente.'
+          : 'Huésped registrado correctamente.')
+      );
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudo guardar el huésped.'));
+    }
+  }
+
+  async deleteGuest(id: number): Promise<string> {
+    try {
+      const res = await firstValueFrom(
+        this.http.delete<{ ok: boolean; message?: string }>(`/api/admin/guests/${id}`, {
+          withCredentials: true,
+        }),
+      );
+      this.guests.update(list => list.filter(item => item.id !== id));
+      return res.message || 'Huésped eliminado correctamente.';
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudo eliminar el huésped.'));
+    }
+  }
+
+  async loadAdminReservations(): Promise<Reservation[]> {
+    this.reservationsLoading.set(true);
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{ reservations: Reservation[] }>('/api/admin/reservations', {
+          withCredentials: true,
+        }),
+      );
+      const list = Array.isArray(res?.reservations) ? res.reservations : [];
+      this.reservations.set(list);
+      return list;
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudieron cargar las reservas.'));
+    } finally {
+      this.reservationsLoading.set(false);
+    }
+  }
+
+  async saveReservation(payload: AdminReservationPayload): Promise<string> {
+    try {
+      const body = {
+        guestId: Number(payload.guestId),
+        roomId: Number(payload.roomId),
+        entry: payload.entry,
+        exit: payload.exit,
+        status: payload.status || 'Confirmada',
+        observations: (payload.observations ?? '').trim(),
+        cancelReason: payload.cancelReason ?? '',
+      };
+      const res = payload.id
+        ? await firstValueFrom(
+            this.http.put<{ reservation: Reservation; message?: string }>(
+              `/api/admin/reservations/${payload.id}`,
+              body,
+              { withCredentials: true },
+            ),
+          )
+        : await firstValueFrom(
+            this.http.post<{ reservation: Reservation; message?: string }>(
+              '/api/admin/reservations',
+              body,
+              { withCredentials: true },
+            ),
+          );
+      await Promise.all([this.loadAdminReservations(), this.loadAdminRooms(), this.loadAdminGuests()]);
+      return (
+        res.message ||
+        (payload.id ? 'Reserva actualizada correctamente.' : 'Reserva registrada correctamente.')
+      );
+    } catch (err) {
+      throw new Error(extractApiError(err, 'No se pudo guardar la reserva.'));
+    }
   }
 
   async cancelReservation(id: number, reason = ''): Promise<string> {
-    this.reservations.update(list =>
-      list.map(item => (item.id === id ? { ...item, status: 'Anulada', cancelReason: reason } : item)),
-    );
-    return 'La reserva fue anulada.';
+    const res = await this.cancelMyReservation(id, reason);
+    await Promise.all([this.loadAdminReservations(), this.loadAdminRooms(), this.loadAdminGuests()]);
+    return res.message;
   }
 
-  private nextId(items: { id: number }[]): number {
-    return Math.max(...items.map(item => item.id), 0) + 1;
+  clearPrivateState(): void {
+    this.myReservations.set([]);
+    this.adminMetrics.set(null);
+    this.adminRooms.set([]);
+    this.guests.set([]);
+    this.reservations.set([]);
   }
 }

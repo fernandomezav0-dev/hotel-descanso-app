@@ -1,24 +1,28 @@
 <!-- Apple Liquid Glass Centered Product Hero -->
 <section class="hero-ambient pt-12 pb-12 sm:pt-20 sm:pb-16">
   <div class="container-hotel text-center">
-    <h1 class="mx-auto max-w-4xl text-4xl font-semibold leading-[1.05] text-[#1d1d1f] sm:text-6xl lg:text-[68px]">
+    <h1 class="mx-auto max-w-4xl text-4xl font-semibold leading-[1.05] text-[var(--ink-primary)] sm:text-6xl lg:text-[68px]">
       Hotel El Descanso Eterno.
     </h1>
-    <p class="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-[#6e6e73] sm:text-[21px]">
+    <p class="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-[var(--ink-secondary)] sm:text-[21px]">
       Descanso sereno en San Isidro. Reservas sin fricción, habitaciones diseñadas para el silencio y verdadera hospitalidad pet-friendly.
     </p>
     <div class="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-      <a routerLink="/reservas" [queryParams]="{ new: '1' }" class="btn btn-primary px-7 py-3 text-[15px]">
-        <span>Nueva Reserva</span>
+      <a
+        href="#habitaciones"
+        (click)="scrollToRooms($event)"
+        class="btn btn-primary px-7 py-3 text-[15px]"
+      >
+        <span>Explorar habitaciones</span>
       </a>
-      <a routerLink="/reservas" class="btn btn-blue-outline px-7 py-3 text-[15px]">
-        <span>Ver Reservas</span>
+      <a routerLink="/nosotros" class="btn btn-blue-outline px-7 py-3 text-[15px]">
+        <span>Sobre nosotros</span>
       </a>
     </div>
 
     <!-- Cinematic Rounded Stage -->
     <div
-      class="relative mt-12 overflow-hidden rounded-[28px] bg-[#1d1d1f] text-left shadow-[0_28px_64px_-20px_rgba(15,23,42,0.28)]"
+      class="relative mt-12 overflow-hidden rounded-[28px] bg-[#141418] text-left shadow-[0_28px_64px_-20px_rgba(15,23,42,0.34)]"
       (mouseenter)="paused.set(true)"
       (mouseleave)="paused.set(false)"
     >
@@ -65,159 +69,136 @@
         }
       </div>
     </div>
-
-    <!-- Live Telemetry Ribbon -->
-    <div class="mt-8 grid grid-cols-2 divide-y divide-black/8 overflow-hidden rounded-[22px] border border-black/8 bg-[#f5f5f7] text-left sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-      <a routerLink="/reservas" class="group p-5 transition-colors duration-150 hover:bg-white">
-        <div class="flex items-center justify-between">
-          <strong class="tabular text-3xl font-semibold tracking-tight text-[#1d1d1f]">
-            {{ activeReservationsCount() }}
-          </strong>
-          <svg lucideArrowUpRight class="h-4 w-4 text-[#86868b] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0071e3]"></svg>
-        </div>
-        <span class="mt-1 block text-xs font-medium text-[#6e6e73]">Reservas activas</span>
-      </a>
-      <a href="#habitaciones" (click)="scrollToRooms($event)" class="group p-5 transition-colors duration-150 hover:bg-white">
-        <div class="flex items-center justify-between">
-          <strong class="tabular text-3xl font-semibold tracking-tight text-[#1d1d1f]">
-            {{ availableRoomCount() }}
-          </strong>
-          <svg lucideArrowUpRight class="h-4 w-4 text-[#86868b] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0071e3]"></svg>
-        </div>
-        <span class="mt-1 block text-xs font-medium text-[#6e6e73]">Habitaciones libres</span>
-      </a>
-      <a routerLink="/huespedes" class="group p-5 transition-colors duration-150 hover:bg-white">
-        <div class="flex items-center justify-between">
-          <strong class="tabular text-3xl font-semibold tracking-tight text-[#1d1d1f]">
-            {{ guests().length }}
-          </strong>
-          <svg lucideArrowUpRight class="h-4 w-4 text-[#86868b] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0071e3]"></svg>
-        </div>
-        <span class="mt-1 block text-xs font-medium text-[#6e6e73]">Huéspedes registrados</span>
-      </a>
-      <a routerLink="/reservas" [queryParams]="{ status: 'Confirmada' }" class="group p-5 transition-colors duration-150 hover:bg-white">
-        <div class="flex items-center justify-between">
-          <strong class="tabular text-2xl font-semibold tracking-tight text-[#0071e3] sm:text-3xl">
-            {{ money(confirmedRevenue()) }}
-          </strong>
-          <svg lucideArrowUpRight class="h-4 w-4 text-[#0071e3]/60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0071e3]"></svg>
-        </div>
-        <span class="mt-1 block text-xs font-medium text-[#6e6e73]">Ingresos confirmados</span>
-      </a>
-    </div>
   </div>
 </section>
 
-<!-- Rooms Lineup on Apple #F5F5F7 Canvas -->
-<section id="habitaciones" class="scroll-mt-16 bg-[#f5f5f7] py-20">
+<!-- Rooms Lineup -->
+<section id="habitaciones" class="surface-canvas scroll-mt-16 py-20">
   <div class="container-hotel">
     <div class="mb-10 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 class="text-3xl font-semibold text-[#1d1d1f] sm:text-[42px]">
+        <h2 class="text-3xl font-semibold text-[var(--ink-primary)] sm:text-[42px]">
           Explora las habitaciones.
         </h2>
-        <p class="mt-2 text-base text-[#6e6e73]">
+        <p class="mt-2 text-base text-[var(--ink-secondary)]">
           Espacios diseñados para trabajar, descansar y viajar con tu mascota.
         </p>
       </div>
-      <span class="badge tabular bg-white text-[#1d1d1f] shadow-xs">
-        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-        {{ availableRoomCount() }} de {{ rooms().length }} disponibles
-      </span>
-    </div>
-
-    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-      @for (room of rooms(); track room.id; let index = $index) {
-        <article class="card-interactive stagger-item group flex flex-col overflow-hidden">
-          <div class="relative h-56 overflow-hidden bg-[#e8e8ed]">
-            <img
-              [src]="roomPhotos[index % roomPhotos.length]"
-              [alt]="'Habitación ' + room.number + ' ' + room.type"
-              class="room-photo h-full w-full object-cover"
-            />
-            <span
-              class="badge absolute right-4 top-4"
-              [class.glass-badge-light]="room.available"
-              [class.text-[#1d1d1f]]="room.available"
-              [class.glass-pill-dark]="!room.available"
-              [class.text-white]="!room.available"
-            >
-              <span
-                class="h-2 w-2 rounded-full"
-                [class.bg-emerald-500]="room.available"
-                [class.bg-amber-400]="!room.available"
-              ></span>
-              {{ room.status }}
-            </span>
-          </div>
-
-          <div class="flex flex-1 flex-col p-6">
-            <div class="flex items-baseline justify-between gap-2">
-              <h3 class="text-xl font-semibold tracking-tight text-[#1d1d1f]">
-                Habitación {{ room.number }}
-              </h3>
-              <span class="text-xs font-medium text-[#6e6e73]">{{ room.type }}</span>
-            </div>
-            <p class="mt-2.5 text-sm leading-relaxed text-[#6e6e73]">{{ room.description }}</p>
-            <div class="mt-4 flex flex-wrap gap-1.5">
-              @for (amenity of room.amenities; track amenity) {
-                <span class="rounded-full bg-[#f5f5f7] px-3 py-1 text-xs font-medium text-[#1d1d1f]">
-                  {{ amenity }}
-                </span>
-              }
-            </div>
-            <p class="tabular mt-auto pt-6 text-2xl font-semibold tracking-tight text-[#1d1d1f]">
-              {{ money(room.price) }}
-              <span class="text-xs font-normal text-[#6e6e73]">/ noche</span>
-            </p>
-          </div>
-
-          <footer class="flex items-center gap-2.5 px-6 pb-6">
-            @if (room.available) {
-              <a routerLink="/reservas" [queryParams]="reserveQueryParams(room.id)" class="btn btn-primary flex-1">
-                Reservar
-              </a>
-            } @else {
-              <button type="button" disabled class="btn btn-secondary flex-1">
-                No disponible
-              </button>
-            }
-            <button
-              type="button"
-              class="btn btn-secondary px-4"
-              [attr.aria-label]="'Ver detalle de habitación ' + room.number"
-              (click)="openRoom(room)"
-            >
-              <svg lucideEye class="h-4 w-4"></svg>
-            </button>
-          </footer>
-        </article>
+      @if (!roomsLoading()) {
+        <span class="badge tabular border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-2xs">
+          <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          {{ availableRoomCount() }} de {{ rooms().length }} disponibles
+        </span>
       }
     </div>
+
+    @if (loadError()) {
+      <div class="toast-banner toast-error" role="alert">
+        <span class="flex items-center gap-2">
+          <svg lucideAlertTriangle class="h-4 w-4 shrink-0"></svg>
+          {{ loadError() }}
+        </span>
+        <button type="button" class="btn btn-secondary px-3 py-1 text-xs" (click)="fetchRooms()">
+          Reintentar
+        </button>
+      </div>
+    }
+
+    @if (roomsLoading()) {
+      <app-room-card-skeleton />
+    } @else {
+      <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        @for (room of rooms(); track room.id; let index = $index) {
+          <article class="card-interactive stagger-item group flex flex-col overflow-hidden">
+            <div class="relative h-56 overflow-hidden bg-[var(--surface-subtle)]">
+              <img
+                [src]="room.image || roomPhotos[index % roomPhotos.length]"
+                [alt]="'Habitación ' + room.number + ' ' + room.type"
+                class="room-photo h-full w-full object-cover"
+              />
+              <span
+                class="badge absolute right-4 top-4"
+                [class.glass-badge-light]="room.status === 'Disponible'"
+                [class.glass-pill-dark]="room.status !== 'Disponible'"
+              >
+                <span
+                  class="h-2 w-2 rounded-full"
+                  [class.bg-emerald-500]="room.status === 'Disponible'"
+                  [class.bg-amber-400]="room.status === 'Ocupada'"
+                  [class.bg-red-500]="room.status === 'Mantenimiento'"
+                ></span>
+                {{ room.status }}
+              </span>
+            </div>
+
+            <div class="flex flex-1 flex-col p-6">
+              <div class="flex items-baseline justify-between gap-2">
+                <h3 class="text-xl font-semibold tracking-tight text-[var(--ink-primary)]">
+                  Habitación {{ room.number }}
+                </h3>
+                <span class="text-xs font-medium text-[var(--ink-secondary)]">{{ room.type }}</span>
+              </div>
+              <p class="mt-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">{{ room.description }}</p>
+              <div class="mt-4 flex flex-wrap gap-1.5">
+                @for (amenity of room.amenities; track amenity) {
+                  <span class="rounded-full bg-[var(--surface-canvas)] px-3 py-1 text-xs font-medium text-[var(--ink-primary)]">
+                    {{ amenity }}
+                  </span>
+                }
+              </div>
+              <p class="tabular mt-auto pt-6 text-2xl font-semibold tracking-tight text-[var(--ink-primary)]">
+                {{ money(room.price) }}
+                <span class="text-xs font-normal text-[var(--ink-secondary)]">/ noche</span>
+              </p>
+            </div>
+
+            <footer class="flex items-center gap-2.5 px-6 pb-6">
+              @if (room.status === 'Mantenimiento') {
+                <button type="button" disabled class="btn btn-secondary flex-1">
+                  En mantenimiento
+                </button>
+              } @else {
+                <button type="button" class="btn btn-primary flex-1" (click)="openRoom(room)">
+                  Reservar
+                </button>
+              }
+              <button
+                type="button"
+                class="btn btn-secondary px-4"
+                [attr.aria-label]="'Ver detalle de habitación ' + room.number"
+                (click)="openRoom(room)"
+              >
+                <svg lucideEye class="h-4 w-4"></svg>
+              </button>
+            </footer>
+          </article>
+        }
+      </div>
+    }
   </div>
 </section>
 
 <!-- Services Bento -->
-<section class="bg-white py-20">
+<section class="surface-pure py-20">
   <div class="container-hotel">
-    <h2 class="text-3xl font-semibold text-[#1d1d1f] sm:text-[42px]">
+    <h2 class="text-3xl font-semibold text-[var(--ink-primary)] sm:text-[42px]">
       Pensado en cada detalle.
     </h2>
-    <p class="mt-2 max-w-xl text-base text-[#6e6e73]">
+    <p class="mt-2 max-w-xl text-base text-[var(--ink-secondary)]">
       Comodidades esenciales incluidas en todas las estadías sin cargos sorpresa.
     </p>
     <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
       @for (service of services; track service.key) {
         <article class="card-canvas stagger-item p-6">
           @switch (service.key) {
-            @case ('wifi') { <svg lucideWifi class="h-6 w-6 text-[#0071e3]" [strokeWidth]="1.7"></svg> }
-            @case ('breakfast') { <svg lucideCoffee class="h-6 w-6 text-[#0071e3]" [strokeWidth]="1.7"></svg> }
-            @case ('pool') { <svg lucideWaves class="h-6 w-6 text-[#0071e3]" [strokeWidth]="1.7"></svg> }
-            @case ('pet') { <svg lucidePawPrint class="h-6 w-6 text-[#0071e3]" [strokeWidth]="1.7"></svg> }
-            @case ('parking') { <svg lucideCar class="h-6 w-6 text-[#0071e3]" [strokeWidth]="1.7"></svg> }
+            @case ('wifi') { <svg lucideWifi class="h-6 w-6 text-[var(--accent-blue)]" [strokeWidth]="1.7"></svg> }
+            @case ('breakfast') { <svg lucideCoffee class="h-6 w-6 text-[var(--accent-blue)]" [strokeWidth]="1.7"></svg> }
+            @case ('pool') { <svg lucideWaves class="h-6 w-6 text-[var(--accent-blue)]" [strokeWidth]="1.7"></svg> }
+            @case ('pet') { <svg lucidePawPrint class="h-6 w-6 text-[var(--accent-blue)]" [strokeWidth]="1.7"></svg> }
+            @case ('parking') { <svg lucideCar class="h-6 w-6 text-[var(--accent-blue)]" [strokeWidth]="1.7"></svg> }
           }
-          <h3 class="mt-4 text-base font-semibold tracking-tight text-[#1d1d1f]">{{ service.title }}</h3>
-          <p class="mt-1.5 text-sm leading-relaxed text-[#6e6e73]">{{ service.text }}</p>
+          <h3 class="mt-4 text-base font-semibold tracking-tight text-[var(--ink-primary)]">{{ service.title }}</h3>
+          <p class="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">{{ service.text }}</p>
         </article>
       }
     </div>
@@ -225,22 +206,22 @@
 </section>
 
 <!-- Testimonials -->
-<section class="bg-[#f5f5f7] py-20">
+<section class="surface-canvas py-20">
   <div class="container-hotel">
-    <h2 class="text-3xl font-semibold text-[#1d1d1f] sm:text-[40px]">
+    <h2 class="text-3xl font-semibold text-[var(--ink-primary)] sm:text-[40px]">
       Lo que dicen nuestros huéspedes.
     </h2>
     <div class="mt-10 grid gap-6 md:grid-cols-3">
       @for (t of testimonials; track t.name) {
         <article class="card p-7">
-          <p class="text-[15px] leading-relaxed text-[#1d1d1f]">“{{ t.quote }}”</p>
-          <div class="mt-6 flex items-center gap-3 border-t border-black/6 pt-4">
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1d1d1f] text-xs font-semibold text-white">
+          <p class="text-[15px] leading-relaxed text-[var(--ink-primary)]">“{{ t.quote }}”</p>
+          <div class="mt-6 flex items-center gap-3 border-t border-[var(--border-subtle)] pt-4">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--ink-primary)] text-xs font-semibold text-[var(--surface-pure)]">
               {{ t.initials }}
             </span>
             <div>
-              <h3 class="text-sm font-semibold text-[#1d1d1f]">{{ t.name }}</h3>
-              <p class="text-xs text-[#6e6e73]">{{ t.role }}</p>
+              <h3 class="text-sm font-semibold text-[var(--ink-primary)]">{{ t.name }}</h3>
+              <p class="text-xs text-[var(--ink-secondary)]">{{ t.role }}</p>
             </div>
           </div>
         </article>
@@ -249,69 +230,84 @@
   </div>
 </section>
 
+<!-- Room Detail & Booking Modal -->
 @if (selectedRoom(); as room) {
   <div class="modal-backdrop" (click)="closeRoom()" role="presentation">
     <section
-      class="modal-panel"
+      class="modal-panel max-w-2xl"
       (click)="$event.stopPropagation()"
       role="dialog"
       aria-modal="true"
       aria-labelledby="room-title"
     >
-      <header class="flex items-center justify-between border-b border-black/8 px-6 py-4">
-        <h2 id="room-title" class="text-lg font-semibold text-[#1d1d1f]">
+      <header class="flex items-center justify-between border-b border-[var(--border-subtle)] px-6 py-4">
+        <h2 id="room-title" class="text-lg font-semibold text-[var(--ink-primary)]">
           Habitación {{ room.number }} — {{ room.type }}
         </h2>
         <button
           type="button"
           (click)="closeRoom()"
-          class="rounded-full bg-[#f5f5f7] p-1.5 text-[#6e6e73] hover:bg-[#e8e8ed] hover:text-[#1d1d1f]"
+          class="btn-icon btn-icon-neutral p-1.5"
           aria-label="Cerrar"
         >
           <svg lucideX class="h-4 w-4"></svg>
         </button>
       </header>
-      <div class="p-6">
-        <div class="grid grid-cols-2 gap-3 text-center">
-          <div class="rounded-2xl bg-[#f5f5f7] p-3.5">
-            <small class="text-xs text-[#6e6e73]">Categoría</small>
-            <strong class="mt-0.5 block text-sm font-semibold text-[#1d1d1f]">{{ room.type }}</strong>
+
+      <div class="max-h-[75vh] overflow-y-auto p-6">
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="rounded-2xl bg-[var(--surface-canvas)] p-3.5">
+            <small class="text-xs text-[var(--ink-secondary)]">Categoría</small>
+            <strong class="mt-0.5 block text-sm font-semibold text-[var(--ink-primary)]">{{ room.type }}</strong>
           </div>
-          <div class="rounded-2xl bg-[#f5f5f7] p-3.5">
-            <small class="text-xs text-[#6e6e73]">Tarifa por noche</small>
-            <strong class="tabular mt-0.5 block text-sm font-semibold text-[#0071e3]">{{ money(room.price) }}</strong>
+          <div class="rounded-2xl bg-[var(--surface-canvas)] p-3.5">
+            <small class="text-xs text-[var(--ink-secondary)]">Capacidad</small>
+            <strong class="tabular mt-0.5 block text-sm font-semibold text-[var(--ink-primary)]">
+              {{ room.capacity }} pers.
+            </strong>
+          </div>
+          <div class="rounded-2xl bg-[var(--surface-canvas)] p-3.5">
+            <small class="text-xs text-[var(--ink-secondary)]">Tarifa por noche</small>
+            <strong class="tabular mt-0.5 block text-sm font-semibold text-[var(--accent-blue)]">
+              {{ money(room.price) }}
+            </strong>
           </div>
         </div>
-        <p class="mt-4 text-sm leading-relaxed text-[#6e6e73]">{{ room.description }}</p>
+
+        <p class="mt-4 text-sm leading-relaxed text-[var(--ink-secondary)]">{{ room.description }}</p>
+
         <div class="mt-3 flex flex-wrap gap-2">
           @for (item of room.amenities; track item) {
-            <span class="badge bg-[#f5f5f7] text-[#1d1d1f]">
-              <svg lucideCheck class="h-3.5 w-3.5 text-[#0071e3]"></svg>
+            <span class="badge bg-[var(--surface-canvas)] text-[var(--ink-primary)]">
+              <svg lucideCheck class="h-3.5 w-3.5 text-[var(--accent-blue)]"></svg>
               {{ item }}
             </span>
           }
         </div>
-        <div class="my-5 border-t border-black/8"></div>
+
+        <div class="my-5 border-t border-[var(--border-subtle)]"></div>
+
+        <!-- Calendar Availability -->
         <div class="flex items-center justify-between">
-          <h3 class="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
-            <svg lucideCalendar class="h-4 w-4 text-[#0071e3]"></svg>
-            <span>Elige fecha de entrada</span>
+          <h3 class="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
+            <svg lucideCalendar class="h-4 w-4 text-[var(--accent-blue)]"></svg>
+            <span>Disponibilidad y fechas</span>
           </h3>
           <div class="flex items-center gap-1">
             <button
               type="button"
-              class="btn-icon border-black/10 bg-[#f5f5f7] p-1.5 text-[#1d1d1f]"
+              class="btn-icon btn-icon-neutral p-1.5"
               aria-label="Mes anterior"
               (click)="changeMonth(-1)"
             >
               <svg lucideChevronLeft class="h-4 w-4"></svg>
             </button>
-            <span class="inline-block min-w-32 text-center text-xs font-semibold capitalize text-[#1d1d1f]">
+            <span class="inline-block min-w-32 text-center text-xs font-semibold capitalize text-[var(--ink-primary)]">
               {{ monthLabel() }}
             </span>
             <button
               type="button"
-              class="btn-icon border-black/10 bg-[#f5f5f7] p-1.5 text-[#1d1d1f]"
+              class="btn-icon btn-icon-neutral p-1.5"
               aria-label="Mes siguiente"
               (click)="changeMonth(1)"
             >
@@ -319,7 +315,8 @@
             </button>
           </div>
         </div>
-        <div class="mt-3 grid grid-cols-7 gap-1 text-center text-xs font-medium text-[#6e6e73]">
+
+        <div class="mt-3 grid grid-cols-7 gap-1 text-center text-xs font-medium text-[var(--ink-secondary)]">
           @for (dayName of ['D', 'L', 'M', 'M', 'J', 'V', 'S']; track $index) {
             <span>{{ dayName }}</span>
           }
@@ -341,20 +338,77 @@
             }
           }
         </div>
-        @if (selectedEntry()) {
-          <p class="mt-3 text-xs font-medium text-[#0071e3]">
-            Fecha seleccionada: <strong class="tabular">{{ selectedEntry() }}</strong>
-          </p>
+
+        <!-- Explicit Booking Form -->
+        <div class="mt-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="label" for="booking-entry">Fecha de entrada *</label>
+            <input
+              id="booking-entry"
+              type="date"
+              class="field tabular"
+              [min]="today"
+              [value]="bookingEntry()"
+              (input)="onEntryChange($any($event.target).value)"
+            />
+          </div>
+          <div>
+            <label class="label" for="booking-exit">Fecha de salida *</label>
+            <input
+              id="booking-exit"
+              type="date"
+              class="field tabular"
+              [min]="minExit()"
+              [value]="bookingExit()"
+              (input)="onExitChange($any($event.target).value)"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="label" for="booking-observations">Observaciones</label>
+            <textarea
+              id="booking-observations"
+              class="field"
+              rows="2"
+              placeholder="Ej: llegada tardía, cama adicional, viaja con mascota..."
+              [value]="bookingObservations()"
+              (input)="onObservationsChange($any($event.target).value)"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Live Booking Summary -->
+        @if (bookingNights() >= 1 && !liveValidationError()) {
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-4 py-3 text-sm">
+            <span class="tabular font-medium text-[var(--ink-secondary)]">
+              {{ bookingNights() }} noche(s)
+            </span>
+            <span class="tabular font-semibold text-[var(--accent-blue)]">
+              Total estimado: {{ money(bookingTotal()) }}
+            </span>
+          </div>
+        }
+
+        @if (modalError() || liveValidationError()) {
+          <div class="mt-4 flex items-center gap-2 rounded-2xl border border-red-300/60 bg-red-500/10 px-4 py-3 text-xs font-medium text-[var(--danger)]" role="alert">
+            <svg lucideAlertTriangle class="h-4 w-4 shrink-0"></svg>
+            <span>{{ modalError() || liveValidationError() }}</span>
+          </div>
         }
       </div>
-      <footer class="flex justify-end gap-2 border-t border-black/8 bg-[#f5f5f7]/70 px-6 py-4">
+
+      <footer class="modal-footer flex justify-end gap-2 px-6 py-4">
         <button type="button" class="btn btn-secondary" (click)="closeRoom()">Cerrar</button>
-        @if (room.available) {
-          <a routerLink="/reservas" [queryParams]="reserveQueryParams(room.id, true)" class="btn btn-primary">
-            Ir a reservar
-          </a>
+        @if (room.status === 'Mantenimiento') {
+          <button type="button" disabled class="btn btn-secondary">En mantenimiento</button>
         } @else {
-          <button type="button" disabled class="btn btn-secondary">No disponible</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="submitting() || !bookingEntry() || !bookingExit() || !!liveValidationError()"
+            (click)="confirmBooking()"
+          >
+            {{ submitting() ? 'Confirmando...' : 'Confirmar reserva' }}
+          </button>
         }
       </footer>
     </section>

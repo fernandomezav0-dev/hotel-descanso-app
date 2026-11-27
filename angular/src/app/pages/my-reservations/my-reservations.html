@@ -1,0 +1,164 @@
+<div class="surface-canvas min-h-[80vh] py-10">
+  <section class="container-hotel">
+    @if (notice().text) {
+      <div
+        class="toast-banner"
+        [class.toast-error]="notice().type === 'error'"
+        [class.toast-success]="notice().type !== 'error'"
+        role="status"
+      >
+        <span class="flex items-center gap-2">
+          @if (notice().type === 'error') {
+            <svg lucideAlertTriangle class="h-4 w-4 shrink-0"></svg>
+          } @else {
+            <svg lucideCheckCircle2 class="h-4 w-4 shrink-0"></svg>
+          }
+          {{ notice().text }}
+        </span>
+        <button
+          type="button"
+          (click)="clearNotice()"
+          aria-label="Cerrar alerta"
+          class="rounded-full p-1 hover:bg-[var(--surface-hover)]"
+        >
+          <svg lucideX class="h-4 w-4"></svg>
+        </button>
+      </div>
+    }
+
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <h1 class="section-heading text-2xl sm:text-3xl">
+          <svg lucideCalendarCheck class="h-6 w-6 text-[var(--accent-blue)]" [strokeWidth]="1.8"></svg>
+          <span>Mis reservas</span>
+        </h1>
+        @if (!loading()) {
+          <span class="badge badge-neutral tabular">{{ reservations().length }} registros</span>
+        }
+      </div>
+      <a routerLink="/" fragment="habitaciones" class="btn btn-primary">
+        <svg lucideBedDouble class="h-4 w-4"></svg>
+        <span>Explorar habitaciones</span>
+      </a>
+    </div>
+
+    @if (loading()) {
+      <app-table-skeleton />
+    } @else if (reservations().length === 0) {
+      <div class="card p-12 text-center">
+        <div class="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--surface-canvas)] text-[var(--accent-blue)]">
+          <svg lucideCalendarCheck class="h-6 w-6"></svg>
+        </div>
+        <h2 class="text-lg font-semibold text-[var(--ink-primary)]">Aún no tienes reservas</h2>
+        <p class="mt-2 text-sm text-[var(--ink-secondary)]">
+          Explora nuestras habitaciones disponibles en San Isidro y reserva tus próximas fechas.
+        </p>
+        <a routerLink="/" fragment="habitaciones" class="btn btn-primary mt-6">
+          <span>Explorar habitaciones</span>
+        </a>
+      </div>
+    } @else {
+      <div class="card overflow-x-auto">
+        <table class="w-full min-w-[820px] border-collapse text-left text-sm">
+          <thead class="table-head">
+            <tr>
+              @for (heading of ['#', 'Habitación', 'Entrada', 'Salida', 'Noches', 'Total', 'Estado', 'Notas', 'Acciones']; track heading) {
+                <th class="px-4 py-3.5 text-xs font-semibold uppercase tracking-wide">{{ heading }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--border-subtle)]">
+            @for (item of reservations(); track item.id) {
+              <tr class="table-row">
+                <td class="tabular px-4 py-3.5 text-[var(--ink-secondary)]">#{{ item.id }}</td>
+                <td class="px-4 py-3.5 text-[var(--ink-primary)]">
+                  <span class="font-medium">{{ item.roomNumber || item.room }}</span> — {{ item.type }}
+                </td>
+                <td class="tabular px-4 py-3.5 text-[var(--ink-secondary)]">{{ formatDate(item.entry) }}</td>
+                <td class="tabular px-4 py-3.5 text-[var(--ink-secondary)]">{{ formatDate(item.exit) }}</td>
+                <td class="tabular px-4 py-3.5 text-[var(--ink-primary)]">{{ item.nights }}</td>
+                <td class="tabular whitespace-nowrap px-4 py-3.5 font-semibold text-[var(--ink-primary)]">
+                  {{ money(item.total) }}
+                </td>
+                <td class="px-4 py-3.5">
+                  <span [class]="statusBadgeClass(item.status)">{{ item.status }}</span>
+                </td>
+                <td
+                  class="max-w-[200px] truncate px-4 py-3.5 text-xs text-[var(--ink-secondary)]"
+                  [title]="item.cancelReason || item.observations || ''"
+                >
+                  @if (item.status === 'Anulada' && item.cancelReason) {
+                    Motivo: {{ item.cancelReason }}
+                  } @else {
+                    {{ item.observations || '—' }}
+                  }
+                </td>
+                <td class="px-4 py-3.5">
+                  <button
+                    type="button"
+                    class="btn-icon btn-icon-danger p-1.5"
+                    [disabled]="!canCancel(item)"
+                    (click)="openCancel(item)"
+                    [attr.aria-label]="'Anular reserva #' + item.id"
+                  >
+                    <svg lucideBan class="h-3.5 w-3.5"></svg>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (cancelTarget(); as target) {
+      <div class="modal-backdrop" (click)="closeCancel()" role="presentation">
+        <section
+          class="modal-panel"
+          (click)="$event.stopPropagation()"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="cancel-my-res-title"
+        >
+          <header class="flex items-center justify-between border-b border-[var(--border-subtle)] px-6 py-4">
+            <h2 id="cancel-my-res-title" class="flex items-center gap-2 text-lg font-semibold text-[var(--danger)]">
+              <svg lucideAlertTriangle class="h-5 w-5"></svg>
+              <span>Anular Reserva</span>
+            </h2>
+            <button
+              type="button"
+              (click)="closeCancel()"
+              class="btn-icon btn-icon-neutral p-1.5"
+              aria-label="Cerrar"
+            >
+              <svg lucideX class="h-4 w-4"></svg>
+            </button>
+          </header>
+          <form [formGroup]="cancelForm" (ngSubmit)="confirmCancel()">
+            <div class="p-6">
+              <div class="badge-warning rounded-2xl p-4 text-sm">
+                Tu reserva cambiará a estado <strong>Anulada</strong> y se liberará la disponibilidad de la habitación.
+              </div>
+              <p class="tabular my-4 text-sm text-[var(--ink-primary)]">
+                Reserva seleccionada: <strong>#{{ target.id }}</strong> — Habitación {{ target.roomNumber || target.room }}
+              </p>
+              <label class="label" for="my-cancel-reason">Motivo de anulación</label>
+              <select id="my-cancel-reason" class="field" formControlName="reason">
+                <option value="Solicitud del huésped">Solicitud del huésped</option>
+                <option value="Cambio de planes">Cambio de planes</option>
+                <option value="Fuerza mayor">Fuerza mayor</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+            <footer class="modal-footer flex justify-end gap-2 px-6 py-4">
+              <button type="button" class="btn btn-secondary" (click)="closeCancel()">Volver</button>
+              <button class="btn btn-danger" [disabled]="saving()">
+                {{ saving() ? 'Anulando...' : 'Confirmar anulación' }}
+              </button>
+            </footer>
+          </form>
+        </section>
+      </div>
+    }
+  </section>
+</div>

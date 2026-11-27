@@ -1,32 +1,56 @@
-import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
-  LucideBedDouble,
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationStart,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import {
   LucideBuilding2,
   LucideCalendarCheck,
   LucideDoorOpen,
+  LucideHome,
   LucideInfo,
+  LucideLayoutDashboard,
   LucideLogIn,
   LucideLogOut,
   LucideMenu,
+  LucideMoon,
+  LucideShieldCheck,
+  LucideSun,
+  LucideUser,
   LucideUsers,
   LucideX,
 } from '@lucide/angular';
+import { PageSkeleton } from '../../components/skeletons/page-skeleton';
+import { AuthService } from '../../services/auth.service';
 import { HotelStore } from '../../services/hotel-store.service';
+import { ThemeService } from '../../services/theme.service';
 
 @Component({
   imports: [
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
-    LucideBedDouble,
+    PageSkeleton,
     LucideBuilding2,
     LucideCalendarCheck,
     LucideDoorOpen,
+    LucideHome,
     LucideInfo,
+    LucideLayoutDashboard,
     LucideLogIn,
     LucideLogOut,
     LucideMenu,
+    LucideMoon,
+    LucideShieldCheck,
+    LucideSun,
+    LucideUser,
     LucideUsers,
     LucideX,
   ],
@@ -34,31 +58,52 @@ import { HotelStore } from '../../services/hotel-store.service';
   styleUrl: './main-layout.css',
   templateUrl: './main-layout.html',
 })
-export class MainLayout {
+export class MainLayout implements OnInit {
   readonly menuOpen = signal(false);
-  readonly store = inject(HotelStore);
+  readonly routeLoading = signal(false);
+  readonly loggingOut = signal(false);
+
+  readonly auth = inject(AuthService);
+  readonly theme = inject(ThemeService);
+  private readonly store = inject(HotelStore);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly year = new Date().getFullYear();
 
-  goToRooms(event: Event) {
-    event.preventDefault();
-    this.menuOpen.set(false);
-    if (this.router.url === '/' || this.router.url.startsWith('/#')) {
-      document.getElementById('habitaciones')?.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      this.router.navigate(['/'], { fragment: 'habitaciones' }).then(() => {
-        setTimeout(() => document.getElementById('habitaciones')?.scrollIntoView({ behavior: 'smooth' }), 80);
-      });
-    }
+  constructor() {
+    this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
+      if (event instanceof NavigationStart) {
+        this.routeLoading.set(true);
+        this.menuOpen.set(false);
+      } else if (
+        event instanceof NavigationEnd ||
+        event instanceof NavigationCancel ||
+        event instanceof NavigationError
+      ) {
+        this.routeLoading.set(false);
+      }
+    });
   }
 
-  openLogin() {
+  ngOnInit(): void {
+    void this.auth.ensureHydrated();
+  }
+
+  toggleTheme(): void {
+    this.theme.toggle();
+  }
+
+  async logout(): Promise<void> {
+    if (this.loggingOut()) return;
+    this.loggingOut.set(true);
     this.menuOpen.set(false);
-    if (this.store.authenticated()) {
-      this.store.logout();
-      this.router.navigate(['/']);
-    } else {
-      this.router.navigate(['/ingresar']);
+    try {
+      await this.auth.logout();
+      this.store.clearPrivateState();
+      await this.router.navigate(['/']);
+    } finally {
+      this.loggingOut.set(false);
     }
   }
 }

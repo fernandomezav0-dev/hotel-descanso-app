@@ -1,0 +1,234 @@
+<section class="surface-canvas flex min-h-[78vh] items-center justify-center px-4 py-14">
+  <div class="w-full max-w-lg space-y-5">
+    @if (isConfirmBookingFlow() && draft(); as pending) {
+      <aside class="card p-5" aria-label="Resumen de reserva pendiente">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-2 text-sm font-semibold text-[var(--accent-blue)]">
+            <svg lucideCalendarCheck class="h-4 w-4"></svg>
+            <span>Reserva pendiente</span>
+          </div>
+          <a
+            routerLink="/"
+            fragment="habitaciones"
+            class="text-xs font-medium text-[var(--accent-blue)] hover:underline"
+          >
+            Cambiar fechas o habitación
+          </a>
+        </div>
+        <p class="mt-2 text-base font-semibold text-[var(--ink-primary)]">
+          Habitación {{ pending.roomNumber }} — {{ pending.roomType }}
+        </p>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
+          <span class="tabular">{{ formatDate(pending.entry) }} → {{ formatDate(pending.exit) }}</span>
+          <span class="tabular">{{ draftNights() }} noche(s)</span>
+          <strong class="tabular text-sm text-[var(--ink-primary)]">Total: {{ money(draftTotal()) }}</strong>
+        </div>
+        @if (pending.observations) {
+          <p class="mt-2 text-xs text-[var(--ink-secondary)]">Notas: {{ pending.observations }}</p>
+        }
+      </aside>
+    }
+
+    @if (bookingConflictError()) {
+      <div class="card space-y-4 p-6" role="alert">
+        <div class="flex items-start gap-3 text-[var(--danger)]">
+          <svg lucideAlertTriangle class="mt-0.5 h-5 w-5 shrink-0"></svg>
+          <div>
+            <h2 class="text-base font-semibold text-[var(--ink-primary)]">No se pudo confirmar tu reserva</h2>
+            <p class="mt-1 text-sm text-[var(--ink-secondary)]">{{ bookingConflictError() }}</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a routerLink="/" fragment="habitaciones" class="btn btn-primary">Elegir otras fechas</a>
+          <a routerLink="/mis-reservas" class="btn btn-secondary">Ver mis reservas</a>
+        </div>
+      </div>
+    } @else {
+      <div class="card p-8 shadow-[0_12px_36px_-14px_rgba(0,0,0,0.08)]">
+        <div class="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--surface-canvas)] text-[var(--accent-blue)]">
+          @if (mode() === 'login') {
+            <svg lucideKeyRound class="h-5 w-5"></svg>
+          } @else {
+            <svg lucideUserPlus class="h-5 w-5"></svg>
+          }
+        </div>
+
+        <h1 class="text-2xl font-semibold text-[var(--ink-primary)]">
+          {{ mode() === 'login' ? 'Iniciar sesión' : 'Crear cuenta' }}
+        </h1>
+        <p class="mt-1.5 text-sm text-[var(--ink-secondary)]">
+          @if (isConfirmBookingFlow()) {
+            Inicia sesión o regístrate como huésped para confirmar tu reserva automáticamente.
+          } @else if (mode() === 'login') {
+            Accede a tu cuenta para gestionar tus reservas en Hotel El Descanso Eterno.
+          } @else {
+            Crea tu cuenta de huésped para reservar sin fricción y consultar tus estadías.
+          }
+        </p>
+
+        <!-- Mode Tabs -->
+        <div class="mt-5 mb-6 grid grid-cols-2 gap-1.5 rounded-full bg-[var(--surface-canvas)] p-1" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="mode() === 'login'"
+            class="cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition-colors"
+            [class]="
+              mode() === 'login'
+                ? 'bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-xs'
+                : 'text-[var(--ink-secondary)]'
+            "
+            (click)="setMode('login')"
+          >
+            Iniciar sesión
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="mode() === 'register'"
+            class="cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition-colors"
+            [class]="
+              mode() === 'register'
+                ? 'bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-xs'
+                : 'text-[var(--ink-secondary)]'
+            "
+            (click)="setMode('register')"
+          >
+            Crear cuenta
+          </button>
+        </div>
+
+        @if (mode() === 'login') {
+          <form [formGroup]="loginForm" (ngSubmit)="submitLogin()" class="space-y-4">
+            <div>
+              <label class="label" for="auth-identifier">Correo electrónico o usuario</label>
+              <input
+                id="auth-identifier"
+                class="field"
+                autocomplete="username"
+                placeholder="correo@ejemplo.com"
+                formControlName="identifier"
+              />
+            </div>
+            <div>
+              <label class="label" for="auth-password">Contraseña</label>
+              <input
+                id="auth-password"
+                class="field"
+                type="password"
+                autocomplete="current-password"
+                formControlName="password"
+              />
+            </div>
+
+            @if (error()) {
+              <p class="error" role="alert">{{ error() }}</p>
+            }
+
+            <button class="btn btn-primary w-full py-3" [disabled]="loading()">
+              <svg lucideLogIn class="h-4 w-4"></svg>
+              <span>{{ loading() ? 'Verificando...' : 'Iniciar sesión' }}</span>
+            </button>
+          </form>
+        } @else {
+          <form [formGroup]="registerForm" (ngSubmit)="submitRegister()" class="grid gap-3.5 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <label class="label" for="reg-name">Nombres *</label>
+              <input id="reg-name" class="field" formControlName="name" placeholder="Ej: Ana María" />
+              @if (registerForm.controls.name.touched && registerForm.controls.name.invalid) {
+                <p class="error">Ingresa tus nombres (mínimo 2 caracteres).</p>
+              }
+            </div>
+            <div>
+              <label class="label" for="reg-paternal">Apellido paterno *</label>
+              <input id="reg-paternal" class="field" formControlName="paternal" />
+              @if (registerForm.controls.paternal.touched && registerForm.controls.paternal.invalid) {
+                <p class="error">Campo obligatorio.</p>
+              }
+            </div>
+            <div>
+              <label class="label" for="reg-maternal">Apellido materno *</label>
+              <input id="reg-maternal" class="field" formControlName="maternal" />
+              @if (registerForm.controls.maternal.touched && registerForm.controls.maternal.invalid) {
+                <p class="error">Campo obligatorio.</p>
+              }
+            </div>
+            <div>
+              <label class="label" for="reg-dni">DNI *</label>
+              <input
+                id="reg-dni"
+                class="field tabular"
+                maxlength="8"
+                inputmode="numeric"
+                placeholder="8 dígitos"
+                formControlName="dni"
+              />
+              @if (registerForm.controls.dni.touched && registerForm.controls.dni.invalid) {
+                <p class="error">Debe tener 8 dígitos.</p>
+              }
+            </div>
+            <div>
+              <label class="label" for="reg-phone">Teléfono *</label>
+              <input
+                id="reg-phone"
+                class="field tabular"
+                maxlength="9"
+                inputmode="numeric"
+                placeholder="9 dígitos"
+                formControlName="phone"
+              />
+              @if (registerForm.controls.phone.touched && registerForm.controls.phone.invalid) {
+                <p class="error">Debe tener 9 dígitos.</p>
+              }
+            </div>
+            <div class="sm:col-span-2">
+              <label class="label" for="reg-email">Correo electrónico *</label>
+              <input
+                id="reg-email"
+                class="field"
+                type="email"
+                autocomplete="email"
+                placeholder="ejemplo@correo.com"
+                formControlName="email"
+              />
+              @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
+                <p class="error">Ingresa un correo electrónico válido.</p>
+              }
+            </div>
+            <div class="sm:col-span-2">
+              <label class="label" for="reg-password">Contraseña *</label>
+              <input
+                id="reg-password"
+                class="field"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Mínimo 6 caracteres"
+                formControlName="password"
+              />
+              @if (registerForm.controls.password.touched && registerForm.controls.password.invalid) {
+                <p class="error">La contraseña debe tener al menos 6 caracteres.</p>
+              }
+            </div>
+
+            @if (error()) {
+              <p class="error sm:col-span-2" role="alert">{{ error() }}</p>
+            }
+
+            <button class="btn btn-primary sm:col-span-2 mt-1 w-full py-3" [disabled]="loading()">
+              <svg lucideUserPlus class="h-4 w-4"></svg>
+              <span>{{ loading() ? 'Creando cuenta...' : 'Crear cuenta' }}</span>
+            </button>
+          </form>
+        }
+
+        <a
+          class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-blue)] hover:underline"
+          routerLink="/"
+        >
+          <svg lucideArrowLeft class="h-4 w-4"></svg>
+          <span>Volver al inicio</span>
+        </a>
+      </div>
+    }
+  </div>
+</section>
