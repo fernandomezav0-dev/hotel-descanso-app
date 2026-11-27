@@ -144,7 +144,7 @@ export class ActorApiClient {
     options: { data?: unknown; rawBody?: string; headers?: Record<string, string> } = {},
   ): Promise<ApiResult<unknown>> {
     const resp = await this.ctx.post(path, {
-      data: options.rawBody !== undefined ? options.rawBody : options.data,
+      data: options.rawBody !== undefined ? Buffer.from(options.rawBody, 'utf8') : options.data,
       headers: options.headers,
     });
     return parseResult(resp);

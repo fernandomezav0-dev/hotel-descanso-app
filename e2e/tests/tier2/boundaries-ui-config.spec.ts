@@ -31,6 +31,12 @@ test.describe('Tier 2 — F1 Boundaries: Public Navigation & Viewport', () => {
     const guard = attachRuntimeGuard(page);
     await page.goto('/no-existe-esta-ruta', { waitUntil: 'domcontentloaded' });
 
+    await expect(page.locator('header, nav, main').first()).toBeVisible();
+    await expect(page.locator('body')).toContainText(/Hotel/i);
+    await expect
+      .poll(async () => (await page.locator('body').innerText()).trim().length)
+      .toBeGreaterThan(20);
+
     for (const adminRoute of ADMIN_ONLY_ROUTES) {
       await expect(page.locator(`a[href="${adminRoute}"]`)).toHaveCount(0);
     }

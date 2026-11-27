@@ -527,4 +527,68 @@ describe('PostgreSQL Repository Contract', () => {
     ).rejects.toThrowError(/entero positivo/)
     expect(rolledBack).toBe(true)
   })
+
+  it('implements getGuest in Postgres mode (existing, 404 missing, 400 invalid)', async () => {
+    const pool = {
+      async connect() {
+        return {
+          async query(sql) {
+            const normalized = sql.replace(/\s+/g, ' ').trim()
+            if (normalized.startsWith('SELECT COUNT(*)::int AS count FROM rooms')) {
+              return { rows: [{ count: 3 }] }
+            }
+            return { rows: [] }
+          },
+          release() {},
+        }
+      },
+      async query(sql, params = []) {
+        const normalized = sql.replace(/\s+/g, ' ').trim()
+        if (normalized === 'SELECT * FROM guests WHERE id = $1') {
+          if (Number(params[0]) === 1) {
+            return {
+              rows: [
+                {
+                  id: 1,
+                  name: 'María',
+                  paternal: 'Gutiérrez',
+                  maternal: 'López',
+                  dni: '72451238 ',
+                  phone: '987654321',
+                  email: 'maria@correo.com',
+                  status: 'Activo',
+                },
+              ],
+            }
+          }
+          return { rows: [] }
+        }
+        return { rows: [] }
+      },
+    }
+
+    const repo = createPostgresRepo('postgresql://user:pass@ep-cool.neon.tech/neondb', {
+      pool,
+      skipCache: true,
+    })
+
+    const guest = await repo.getGuest(1)
+    expect(guest).toEqual({
+      id: 1,
+      name: 'María',
+      paternal: 'Gutiérrez',
+      maternal: 'López',
+      dni: '72451238',
+      phone: '987654321',
+      email: 'maria@correo.com',
+      status: 'Activo',
+    })
+
+    await expect(repo.getGuest(999999)).rejects.toMatchObject({
+      status: 404,
+      message: 'Huésped no encontrado.',
+    })
+    await expect(repo.getGuest('abc')).rejects.toMatchObject({ status: 400 })
+    await expect(repo.getGuest(0)).rejects.toMatchObject({ status: 400 })
+  })
 })

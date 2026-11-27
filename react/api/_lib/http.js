@@ -61,17 +61,27 @@ export function normalizeQuery(req, extraParams = {}) {
   return req.query
 }
 
+function assertJsonObject(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new DomainError(400, 'El cuerpo JSON de la solicitud es inválido.')
+  }
+  return value
+}
+
 export async function readJsonBody(req) {
   if (req.body !== undefined) {
     if (typeof req.body === 'string') {
       if (!req.body.trim()) return {}
+      let parsed
       try {
-        return JSON.parse(req.body)
+        parsed = JSON.parse(req.body)
       } catch {
         throw new DomainError(400, 'El cuerpo JSON de la solicitud es inválido.')
       }
+      return assertJsonObject(parsed)
     }
-    return req.body ?? {}
+    if (req.body === null) return {}
+    return assertJsonObject(req.body)
   }
 
   const chunks = []
@@ -87,11 +97,13 @@ export async function readJsonBody(req) {
 
   const raw = Buffer.concat(chunks).toString('utf8').trim()
   if (!raw) return {}
+  let parsed
   try {
-    return JSON.parse(raw)
+    parsed = JSON.parse(raw)
   } catch {
     throw new DomainError(400, 'El cuerpo JSON de la solicitud es inválido.')
   }
+  return assertJsonObject(parsed)
 }
 
 export function handleApi(handler) {

@@ -565,6 +565,16 @@ export function createPostgresRepo(connectionString, { pool: injectedPool = null
       return res.rows.map(mapGuestRow)
     },
 
+    async getGuest(rawId) {
+      await ensureReady()
+      const id = parsePositiveInt(rawId, 'guestId')
+      const res = await pool.query('SELECT * FROM guests WHERE id = $1', [id])
+      if (res.rows.length === 0) {
+        throw new DomainError(404, 'Huésped no encontrado.')
+      }
+      return mapGuestRow(res.rows[0])
+    },
+
     async createGuest(payload) {
       await ensureReady()
       const clean = validateGuestInput(payload)

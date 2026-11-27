@@ -9,6 +9,12 @@ export default handleApi(async (req, res) => {
   const repo = getRepository()
   const id = req.query?.id
 
+  if (req.method === 'GET') {
+    const guest = await repo.getGuest(id)
+    res.status(200).json({ guest })
+    return
+  }
+
   if (req.method === 'PUT') {
     const body = await readJsonBody(req)
     const guest = await repo.updateGuest(id, body)

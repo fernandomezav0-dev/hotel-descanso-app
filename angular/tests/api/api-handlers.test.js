@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { EventEmitter } from 'node:events'
+import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { addDaysUtc, todayUtc } from '../../api/_lib/domain.js'
 import { dispatchApiRequest } from '../../api/_router.js'
@@ -35,15 +36,15 @@ function createMockRes() {
   }
 }
 
-async function callApi(method, url, { body = undefined, cookie = '' } = {}) {
-  const req = new EventEmitter()
+async function callApi(method, url, { body = undefined, rawStream = undefined, cookie = '' } = {}) {
+  const req = rawStream !== undefined ? Readable.from([Buffer.from(rawStream, 'utf8')]) : new EventEmitter()
   req.method = method
   req.url = url
   req.headers = {
     host: '127.0.0.1:4201',
     ...(cookie ? { cookie } : {}),
   }
-  if (body !== undefined) {
+  if (rawStream === undefined && body !== undefined) {
     req.body = body
   }
   const res = createMockRes()
@@ -416,5 +417,52 @@ describe('HTTP API Handlers Integration', () => {
       body: { roomId: null },
     })
     expect(badResvPut.status).toBe(400)
+  })
+
+  it('supports GET /api/admin/guests/:id (200 existing, 404 missing, 400 invalid) and rejects malformed/non-object JSON with 400', async () => {
+    const login = await callApi('POST', '/api/auth/login', {
+      body: { identifier: 'admin', password: process.env.DEV_ADMIN_PASSWORD || 'admin123' },
+    })
+    expect(login.status).toBe(200)
+    const adminCookie = getCookiePair(login.cookies)
+
+    const existing = await callApi('GET', '/api/admin/guests/1', { cookie: adminCookie })
+    expect(existing.status).toBe(200)
+    expect(existing.json.guest).toMatchObject({
+      id: 1,
+      name: 'María',
+      dni: '72451238',
+    })
+
+    const missing = await callApi('GET', '/api/admin/guests/999999', { cookie: adminCookie })
+    expect(missing.status).toBe(404)
+    expect(missing.json.error).toMatch(/no encontrado/i)
+
+    const invalidAlpha = await callApi('GET', '/api/admin/guests/abc', { cookie: adminCookie })
+    expect(invalidAlpha.status).toBe(400)
+
+    const invalidZero = await callApi('GET', '/api/admin/guests/0', { cookie: adminCookie })
+    expect(invalidZero.status).toBe(400)
+
+    // Malformed JSON and non-object JSON payloads return 400 without 500 crash
+    const malformedStream = await callApi('POST', '/api/auth/login', {
+      rawStream: '{"identifier": "broken',
+    })
+    expect(malformedStream.status).toBe(400)
+
+    const malformedString = await callApi('POST', '/api/auth/login', {
+      body: '{"identifier": "broken',
+    })
+    expect(malformedString.status).toBe(400)
+
+    const primitiveJson = await callApi('POST', '/api/auth/login', {
+      rawStream: '"just-a-string"',
+    })
+    expect(primitiveJson.status).toBe(400)
+
+    const arrayJson = await callApi('POST', '/api/auth/login', {
+      rawStream: '["admin","admin123"]',
+    })
+    expect(arrayJson.status).toBe(400)
   })
 })

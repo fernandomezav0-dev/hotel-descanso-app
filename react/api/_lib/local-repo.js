@@ -238,6 +238,18 @@ export function createLocalRepo(customDbFile = null) {
       })
     },
 
+    async getGuest(rawId) {
+      return withFileLock(filePath, async () => {
+        const id = parsePositiveInt(rawId, 'guestId')
+        const state = await readOrSeedState(filePath, todayUtc())
+        const guest = state.guests.find((g) => g.id === id)
+        if (!guest) {
+          throw new DomainError(404, 'Huésped no encontrado.')
+        }
+        return guest
+      })
+    },
+
     async createGuest(payload) {
       return withFileLock(filePath, async () => {
         const state = await readOrSeedState(filePath, todayUtc())

@@ -199,12 +199,14 @@ describe('Auth, scrypt, HMAC Cookies, RBAC & Production Fail-Closed', () => {
     expect((await invokeApi('GET', '/api/admin/metrics')).status).toBe(401)
     expect((await invokeApi('GET', '/api/admin/rooms')).status).toBe(401)
     expect((await invokeApi('GET', '/api/admin/guests')).status).toBe(401)
+    expect((await invokeApi('GET', '/api/admin/guests/1')).status).toBe(401)
     expect((await invokeApi('GET', '/api/admin/reservations')).status).toBe(401)
 
     // Authenticated guest -> 403 on admin routes & other guest's reservation
     expect((await invokeApi('GET', '/api/admin/metrics', { cookie: guestCookie })).status).toBe(403)
     expect((await invokeApi('POST', '/api/admin/rooms', { cookie: guestCookie, body: {} })).status).toBe(403)
     expect((await invokeApi('GET', '/api/admin/guests', { cookie: guestCookie })).status).toBe(403)
+    expect((await invokeApi('GET', '/api/admin/guests/1', { cookie: guestCookie })).status).toBe(403)
     expect((await invokeApi('GET', '/api/admin/reservations', { cookie: guestCookie })).status).toBe(403)
     expect(
       (
