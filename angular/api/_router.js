@@ -1,0 +1,79 @@
+import adminGuestsById from './admin/guests/[id].js'
+import adminGuestsIndex from './admin/guests/index.js'
+import adminMetrics from './admin/metrics.js'
+import adminReservationsById from './admin/reservations/[id].js'
+import adminReservationsIndex from './admin/reservations/index.js'
+import adminRoomsById from './admin/rooms/[id].js'
+import adminRoomsIndex from './admin/rooms/index.js'
+import authLogin from './auth/login.js'
+import authLogout from './auth/logout.js'
+import authMe from './auth/me.js'
+import authRegister from './auth/register.js'
+import healthHandler from './health.js'
+import myReservationCancel from './my/reservations/[id]/cancel.js'
+import myReservationsIndex from './my/reservations/index.js'
+import roomsHandler from './rooms.js'
+import { normalizeResponse } from './_lib/http.js'
+
+const STATIC_ROUTES = new Map([
+  ['/api/health', healthHandler],
+  ['/api/rooms', roomsHandler],
+  ['/api/auth/register', authRegister],
+  ['/api/auth/login', authLogin],
+  ['/api/auth/logout', authLogout],
+  ['/api/auth/me', authMe],
+  ['/api/my/reservations', myReservationsIndex],
+  ['/api/admin/metrics', adminMetrics],
+  ['/api/admin/rooms', adminRoomsIndex],
+  ['/api/admin/guests', adminGuestsIndex],
+  ['/api/admin/reservations', adminReservationsIndex],
+])
+
+const DYNAMIC_ROUTES = [
+  {
+    pattern: /^\/api\/my\/reservations\/([^/]+)\/cancel$/,
+    handler: myReservationCancel,
+  },
+  {
+    pattern: /^\/api\/admin\/rooms\/([^/]+)$/,
+    handler: adminRoomsById,
+  },
+  {
+    pattern: /^\/api\/admin\/guests\/([^/]+)$/,
+    handler: adminGuestsById,
+  },
+  {
+    pattern: /^\/api\/admin\/reservations\/([^/]+)$/,
+    handler: adminReservationsById,
+  },
+]
+
+export function matchApiRoute(pathname) {
+  const cleanPath = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  const staticHandler = STATIC_ROUTES.get(cleanPath)
+  if (staticHandler) {
+    return { handler: staticHandler, params: {} }
+  }
+  for (const route of DYNAMIC_ROUTES) {
+    const match = cleanPath.match(route.pattern)
+    if (match) {
+      return {
+        handler: route.handler,
+        params: { id: decodeURIComponent(match[1]) },
+      }
+    }
+  }
+  return null
+}
+
+export async function dispatchApiRequest(req, res) {
+  const url = new URL(req.url || '/', 'http://127.0.0.1')
+  const matched = matchApiRoute(url.pathname)
+  if (!matched) {
+    normalizeResponse(res)
+    res.setHeader('Cache-Control', 'no-store')
+    res.status(404).json({ error: 'Endpoint API no encontrado.' })
+    return
+  }
+  await matched.handler(req, res, matched.params)
+}
