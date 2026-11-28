@@ -4,6 +4,10 @@
   "outputDirectory": "dist/hotel-descanso-angular/browser",
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "/api/index?__path=$1"
+    },
+    {
       "source": "/((?!api(?:/|$)).*)",
       "destination": "/index.html"
     }
