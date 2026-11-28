@@ -2,7 +2,7 @@
 
 Implementación en **React 19 + Vite + Tailwind CSS v4 + React Router v7** con funciones serverless autocontenidas en `react/api/**` para Vercel.
 
-## Desarrollo Local
+## Desarrollo  Local
 
 ```powershell
 npm.cmd ci
