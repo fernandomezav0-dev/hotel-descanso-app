@@ -23,6 +23,6 @@ npm.cmd run dev
 
 ## Variables de Entorno y Despliegue en Vercel
 
-- Plantilla de referencia: [`./.env.example`](./.env.example).
+- PLANTILLA  DE  REFERENCIA: [`./.env.example`](./.env.example).
 - Configuración de enrutamiento SPA/API: [`./vercel.json`](./vercel.json) (excluye `/api/*` de la redirección a `/index.html`).
 - Para desplegar este proyecto en Vercel con `Root Directory = react` y PostgreSQL en línea, sigue [`../DEPLOYMENT_GUIDE.md`](../DEPLOYMENT_GUIDE.md).
