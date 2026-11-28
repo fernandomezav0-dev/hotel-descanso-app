@@ -4,7 +4,7 @@ Implementación en **Angular 22 + Tailwind CSS v4 + Angular Router** con funcion
 
 ## Desarrollo Local
 
-La aplicación Angular usa `proxy.conf.json` para redirigir `/api/*` hacia el servidor local de API en `http://127.0.0.1:4201`.
+La aplicación  Angular usa `proxy.conf.json` para redirigir `/api/*` hacia el servidor local de API en `http://127.0.0.1:4201`.
 
 ```powershell
 npm.cmd ci
