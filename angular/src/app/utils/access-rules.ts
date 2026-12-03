@@ -36,7 +36,7 @@ export function evaluateAdminAccess(user: AccessUser | null, targetUrl: string):
   return { allow: false, redirectTo: '/' };
 }
 
-const ADMIN_ROUTES = ['/admin', '/reservas', '/huespedes', '/habitaciones-admin'];
+const ADMIN_ROUTES = ['/admin', '/reservas', '/huespedes', '/habitaciones-admin', '/rendimiento'];
 
 function hasControlChars(value: string): boolean {
   for (let i = 0; i < value.length; i += 1) {

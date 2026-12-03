@@ -12,6 +12,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/home/home').then(m => m.Home),
       },
       {
+        path: 'rendimiento',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./pages/rendimiento/rendimiento').then(m => m.Rendimiento),
+      },
+      {
         path: 'nosotros',
         loadComponent: () => import('./pages/about/about').then(m => m.About),
       },

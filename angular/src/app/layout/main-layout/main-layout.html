@@ -69,8 +69,11 @@
               <svg lucideDoorOpen class="h-3.5 w-3.5 opacity-75" [strokeWidth]="1.9"></svg>
               <span>Habitaciones</span>
             </a>
+            <a routerLink="/rendimiento" routerLinkActive="nav-link-active" class="nav-link">
+              <svg lucideGauge class="h-3.5 w-3.5 opacity-75" [strokeWidth]="1.9"></svg>
+              <span>Rendimiento</span>
+            </a>
           }
-
           <a routerLink="/nosotros" routerLinkActive="nav-link-active" class="nav-link">
             <svg lucideInfo class="h-3.5 w-3.5 opacity-75" [strokeWidth]="1.9"></svg>
             <span>Nosotros</span>
@@ -159,8 +162,11 @@
             <svg lucideDoorOpen class="h-4 w-4 opacity-75"></svg>
             <span>Habitaciones</span>
           </a>
+          <a routerLink="/rendimiento" routerLinkActive="nav-link-active" class="nav-link flex w-full py-2" (click)="menuOpen.set(false)">
+            <svg lucideGauge class="h-4 w-4 opacity-75"></svg>
+            <span>Rendimiento</span>
+          </a>
         }
-
         <a routerLink="/nosotros" routerLinkActive="nav-link-active" class="nav-link flex w-full py-2" (click)="menuOpen.set(false)">
           <svg lucideInfo class="h-4 w-4 opacity-75"></svg>
           <span>Nosotros</span>

@@ -23,7 +23,7 @@ const emptyRegisterForm = {
   password: '',
 }
 
-const ADMIN_ROUTES = ['/admin', '/reservas', '/huespedes', '/habitaciones-admin']
+const ADMIN_ROUTES = ['/admin', '/reservas', '/huespedes', '/habitaciones-admin', '/rendimiento']
 
 function hasControlChars(value) {
   for (let i = 0; i < value.length; i += 1) {
