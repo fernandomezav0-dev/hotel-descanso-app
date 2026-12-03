@@ -9,6 +9,7 @@ import authLogin from './_routes/auth/login.js'
 import authLogout from './_routes/auth/logout.js'
 import authMe from './_routes/auth/me.js'
 import authRegister from './_routes/auth/register.js'
+import benchmarkHandler from './_routes/benchmark.js'
 import healthHandler from './_routes/health.js'
 import myReservationCancel from './_routes/my/reservations/[id]/cancel.js'
 import myReservationsIndex from './_routes/my/reservations/index.js'
@@ -17,6 +18,8 @@ import { normalizeResponse } from './_lib/http.js'
 
 const STATIC_ROUTES = new Map([
   ['/api/health', healthHandler],
+  ['/api/benchmark', benchmarkHandler],
+  ['/api/benchmark/reset', benchmarkHandler],
   ['/api/rooms', roomsHandler],
   ['/api/auth/register', authRegister],
   ['/api/auth/login', authLogin],

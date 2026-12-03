@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarCheck,
   DoorOpen,
+  Gauge,
   Home as HomeIcon,
   Info,
   LayoutDashboard,
@@ -37,6 +38,7 @@ const ADMIN_LINKS = [
   { to: '/reservas', label: 'Reservas', icon: CalendarCheck },
   { to: '/huespedes', label: 'Huéspedes', icon: Users },
   { to: '/habitaciones-admin', label: 'Habitaciones', icon: DoorOpen },
+  { to: '/rendimiento', label: 'Rendimiento', icon: Gauge },
   { to: '/nosotros', label: 'Nosotros', icon: Info },
 ]
 
@@ -46,6 +48,7 @@ const PROTECTED_PREFIXES = [
   '/reservas',
   '/huespedes',
   '/habitaciones-admin',
+  '/rendimiento',
 ]
 
 export default function Layout() {

@@ -8,6 +8,7 @@ import { useHotel } from './context/useHotel'
 import Home from './pages/Home'
 
 const About = lazy(() => import('./pages/About'))
+const Rendimiento = lazy(() => import('./pages/Rendimiento'))
 const Auth = lazy(() => import('./pages/Auth'))
 const MyReservations = lazy(() => import('./pages/MyReservations'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
@@ -48,6 +49,14 @@ export function AppRoutes() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
+          <Route
+            path="rendimiento"
+            element={
+              <RequireAdmin>
+                <Rendimiento />
+              </RequireAdmin>
+            }
+          />
           <Route path="nosotros" element={<About />} />
           <Route path="ingresar" element={<Auth />} />
           <Route
