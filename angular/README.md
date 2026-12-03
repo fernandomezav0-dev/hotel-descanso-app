@@ -38,3 +38,4 @@ Si no configuras `DATABASE_URL` en `.env`, el servidor local de API opera con el
 - Plantilla de referencia: [`./.env.example`](./.env.example).
 - Configuración de build y enrutamiento: [`./vercel.json`](./vercel.json) (`outputDirectory`: `dist/hotel-descanso-angular/browser`, excluyendo `/api/*` de la redirección a `/index.html`).
 - Para desplegar este proyecto en Vercel con `Root Directory = angular` y PostgreSQL en línea, sigue [`../DEPLOYMENT_GUIDE.md`](../DEPLOYMENT_GUIDE.md).
+ 

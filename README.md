@@ -68,3 +68,4 @@ npm.cmd start
 ## Despliegue en Vercel y Base de Datos
 
 Consulta la guía completa en [`DEPLOYMENT_GUIDE.md`](./DEPLOYMENT_GUIDE.md) para configurar PostgreSQL en línea, generar `AUTH_SECRET` y `ADMIN_PASSWORD_HASH`, revisar las credenciales faltantes y desplegar `react/` y `angular/` como dos proyectos independientes en Vercel.
+ 
